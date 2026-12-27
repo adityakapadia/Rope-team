@@ -1,0 +1,33 @@
+# सदस्यों के लिए संदेश
+
+WhatsApp पर भेजने के लिए। हर सदस्य को उसका निजी link अलग से, सीधे भेजें।
+
+## हिंदी
+
+नमस्ते! 1 जनवरी से हम सब 365 दिन की एक चढ़ाई शुरू कर रहे हैं: समय पर सोना, समय पर उठना और संध्या।
+
+1. आपको एक निजी link मिलेगा। उसे खोलकर password बनाएँ और अपने सोने-उठने का लक्ष्य चुनें। 7 घंटे की नींद सबसे अच्छी मानी है, 6 से 8 ठीक है।
+2. Page को फ़ोन की Home Screen पर जोड़ लें। Android में Chrome के menu से, iPhone में Safari के Share से।
+3. रोज़ सुबह app खोलें। तीन सवाल आएँगे: कब सोए, कब उठे, संध्या कब हुई। तीन tap में पूरा। फिर पूरी टोली दिखेगी।
+4. रात को देर होने वाली हो तो अपने सोने के लक्ष्य से 3 घंटे पहले से टोली के page पर "आज सोने में देर होगी" दबाकर कारण बता सकते हैं।
+5. भूल गए तो अगले दिन टोली के page पर "कल की एंट्री बाकी है" दबाकर भर सकते हैं। उससे पुराना दिन नहीं भर सकते।
+6. रात 11:30 के बाद सोए तो कारण चुनें। न बताना हो तो "निजी" चुनें।
+7. आपकी entry और कारण पूरी टोली देखती है। साथियों को शाबाश देते रहें।
+8. भाषा ऊपर दाएँ button से बदलती है। "विश्लेषण" में ऊपर "मैं" दबाने पर आपके और "टोली" दबाने पर सबके औसत दिखते हैं। नींद का रंग 7 घंटे पर हरा रहता है, कम होने पर पीला फिर लाल, ज़्यादा होने पर नीला फिर बैंगनी।
+
+31 दिसंबर तक अभ्यास है। 1 जनवरी को सबकी गिनती शून्य से शुरू होगी।
+
+## English
+
+Hello! From 1 January we start a 365-day climb together: sleeping on time, waking on time and Sandhya.
+
+1. You will get a private link. Open it, create a password and choose your sleep and wake-up goals. 7 hours of sleep is the team's ideal, 6 to 8 is fine.
+2. Add the page to your phone's Home Screen: from the Chrome menu on Android, or Share in Safari on iPhone.
+3. Open the app every morning. It asks three things: when you fell asleep, when you woke up, when Sandhya was done. Three taps, and then you see the whole team.
+4. If tonight will be late, tap "I will sleep late tonight" on the Team page, from 3 hours before your sleep goal, and give a reason.
+5. If you forget, tap "Yesterday is not filled in" on the Team page the next day. Older days cannot be filled in.
+6. If you fell asleep after 11:30 PM, choose a reason. Choose "Private" if you would rather not say.
+7. The whole team sees your entries and reasons. Keep telling each other well done.
+8. Change the language with the button at the top right. In "Analysis", "Me" shows your averages and "Team" shows everyone's. Sleep is green at 7 hours, turns yellow then red when shorter, and blue then violet when longer.
+
+Until 31 December we are practising. On 1 January everyone starts from zero.

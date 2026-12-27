@@ -1,0 +1,41 @@
+{
+  "name": "rope-team",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.9"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "migrate": "node --env-file-if-exists=.env.local scripts/migrate.mjs",
+    "seed": "node --env-file-if-exists=.env.local scripts/seed-demo.mjs",
+    "backup": "node --env-file-if-exists=.env.local scripts/backup.mjs backup",
+    "restore": "node --env-file-if-exists=.env.local scripts/backup.mjs restore",
+    "vercel-build": "node scripts/migrate.mjs && next build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "crawl": "node tests/crawl.mjs"
+  },
+  "dependencies": {
+    "@fontsource/khand": "^6.0.0",
+    "@fontsource/mukta": "^6.0.0",
+    "@vercel/functions": "^4.0.8",
+    "next": "^16.5.3",
+    "pg": "^8.23.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "server-only": "^0.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "playwright-core": "^1.66.1",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,43 @@
+# GitHub runs this only from .github/workflows/ci.yml. Copy it there to test every push.
+name: CI
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env: { POSTGRES_HOST_AUTH_METHOD: trust, POSTGRES_DB: rope_test }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres@localhost:5432/rope_test
+      SETUP_TOKEN: only-for-this-test-run-000000
+      BASE: http://localhost:3200
+      CHROME: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run migrate
+      - run: npm test
+      - run: npm run build
+      - run: npm run crawl
+      - name: Browser tests across New Year
+        run: |
+          psql -h localhost -U postgres -c 'CREATE DATABASE rope_e2e'
+          export DATABASE_URL=postgres://postgres@localhost:5432/rope_e2e
+          npm run migrate
+          run() {
+            APP_NOW="$1" npx next start -p 3200 &
+            curl --retry 20 --retry-connrefused --retry-delay 1 -sfo /dev/null "$BASE/login"
+            node "$2"
+            fuser -k 3200/tcp || true; sleep 1
+          }
+          run 2026-12-31T02:00:00Z tests/e2e.mjs
+          run 2027-01-01T02:00:00Z tests/e2e-newyear.mjs

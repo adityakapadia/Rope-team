@@ -1,0 +1,180 @@
+// Runs against a real, disposable Postgres: DATABASE_URL must point at a database whose name contains "test".
+import { execFileSync } from "node:child_process";
+import { rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { query } from "@/lib/db";
+import { seasonFor } from "@/lib/season";
+import { checkEntry } from "@/lib/rules";
+import { dict } from "@/lib/i18n";
+import * as store from "@/lib/store";
+import { addDays, toClock } from "@/lib/time";
+
+const isTest = new URL(process.env.DATABASE_URL ?? "postgres://x/none").pathname.includes("test");
+const night = { sleep_min: -90, wake_min: 370, sandhya_min: 400 as number | null, late_category: null, late_text: null };
+const season = seasonFor("2027-01-10");
+
+async function join(name: string, required = true) {
+  const id = (await store.addMember(name, `user-${name}`, required))!;
+  await store.acceptInvite(await store.createInvite(id), "password1", { sleep: -90, wake: 390 });
+  await query("UPDATE members SET joined_on = '2027-01-01' WHERE id = $1", [id]);
+  return id;
+}
+
+describe.skipIf(!isTest)("store", () => {
+  const clock = (utc: string) => { process.env.APP_NOW = utc; };
+  afterEach(() => { delete process.env.APP_NOW; });
+  beforeEach(async () => { await query("TRUNCATE members, member_away, sessions, invites, entries, cheers, late_notes RESTART IDENTITY"); clock("2027-01-05T03:00:00Z"); });
+
+  it("uses an invite once, and a newer one cancels it", async () => {
+    const id = (await store.addMember("ram", "ram", true))!;
+    const old = await store.createInvite(id), fresh = await store.createInvite(id);
+    expect(await store.readInvite(old)).toBeNull();
+    expect(await store.acceptInvite(fresh, "password1", { sleep: -60, wake: 400 })).toBe(id);
+    expect(await store.acceptInvite(fresh, "password2", { sleep: -60, wake: 400 })).toBeNull();
+    expect(await store.tryLogin("ram", "password1")).toBe(id);
+    expect(await store.addMember("other", "ram", true)).toBeNull();
+  });
+
+  it("locks after ten wrong passwords", async () => {
+    await join("ram");
+    for (let i = 0; i < 10; i++) expect(await store.tryLogin("user-ram", "nope")).toBeNull();
+    expect(await store.tryLogin("user-ram", "password1")).toBe("locked");
+    await query("UPDATE members SET locked_until = now() - interval '1 second'");
+    expect(await store.tryLogin("user-ram", "password1")).toBeTypeOf("number");
+    const flood = await Promise.all(Array.from({ length: 14 }, () => store.tryLogin("user-ram", "nope")));
+    expect(flood.filter((r) => r === "locked")).toHaveLength(4);
+    expect(await store.tryLogin("nobody", "password1")).toBeNull();
+  });
+
+  it("scores by required Sandhya and keeps the first target of the day", async () => {
+    const a = await join("a"), b = await join("b", false);
+    expect(await store.saveEntry(a, "2027-01-05", { ...night, sandhya_min: null })).toMatchObject({ goals_met: 2, goals_total: 3 });
+    expect(await store.saveEntry(b, "2027-01-05", { ...night, sandhya_min: null })).toMatchObject({ goals_met: 2, goals_total: 2 });
+    await store.setTargets(a, { sleep: 60, wake: 600 });
+    expect(await store.saveEntry(a, "2027-01-05", night)).toMatchObject({ target_sleep: -90, goals_met: 3 });
+    expect(await store.addSandhya(b, "2027-01-05", 300)).toBe(false);
+    expect(await store.addSandhya(b, "2027-01-05", 380)).toBe(true);
+    expect(await store.addSandhya(b, "2027-01-05", 390)).toBe(false);
+  });
+
+  it("shows the season without trial days", async () => {
+    const a = await join("a"), b = await join("b");
+    await store.saveEntry(a, "2026-12-31", night);
+    await store.saveEntry(a, "2027-01-01", night);
+    await store.setCheer(b, a, "2027-01-01", true);
+    await store.setCheer(b, a, "2027-01-01", true);
+    const rows = await store.board("2027-01-01", season, b);
+    expect(rows).toMatchObject([{ climbed: 1, cheers: 1, cheered: true }, { climbed: 0, entry: null }]);
+    await store.deleteBefore("2027-01-01");
+    expect(await store.countBefore("2027-01-01")).toBe(0);
+    expect((await store.entriesOf(a, "2026-01-01", "2027-12-31")).map((e) => e.day)).toEqual(["2027-01-01"]);
+  });
+
+  it("counts missing days, and stops counting after someone leaves", async () => {
+    const a = await join("a"), b = await join("b");
+    for (const d of ["2027-01-01", "2027-01-02"]) await store.saveEntry(a, d, night);
+    await query("INSERT INTO member_away VALUES ($1, '2027-01-02', '2027-01-04')", [b]);
+    const shares = await store.monthShares("2027-01-01", "2027-01-04");
+    expect(shares.find((s) => s.member_id === a)).toMatchObject({ met: 6, possible: 12 });
+    expect(shares.find((s) => s.member_id === b)).toMatchObject({ met: 0, possible: 6 });
+    expect((await store.groupDays("2027-01-01", "2027-01-02"))).toEqual([
+      { day: "2027-01-01", members: 2, filled: 1, full: 1 }, { day: "2027-01-02", members: 1, filled: 1, full: 1 }]);
+  });
+
+  it("waits for a member whose day is not over", async () => {
+    const india = await join("a"), usa = await join("b");
+    await store.setZone(usa, "America/New_York");
+    clock("2027-01-04T01:30:00Z"); // 7:00 on the 4th in India, 20:30 on the 3rd in New York
+    expect(await store.groupToday()).toEqual({ earliest: "2027-01-03", latest: "2027-01-04" });
+    await store.saveEntry(india, "2027-01-04", night);
+    const share = async (id: number) => (await store.monthShares("2027-01-01", "2027-01-04")).find((s) => s.member_id === id);
+    expect(await share(india)).toMatchObject({ met: 3, possible: 12 });
+    expect(await share(usa)).toMatchObject({ met: 0, possible: 6 });
+    expect((await store.reportRows("2027-01-01", "2027-01-04", usa)).map((r) => r.date)).toEqual(["2027-01-01", "2027-01-02"]);
+    expect((await store.groupDays("2027-01-03", "2027-01-04")).map((d) => d.members)).toEqual([2, 1]);
+  });
+  it("leaves this morning's Sandhya open until the day is over", async () => {
+    const id = await join("a");
+    clock("2027-01-01T03:00:00Z");
+    await store.saveEntry(id, "2027-01-01", { ...night, sandhya_min: null });
+    expect((await store.reportRows("2027-01-01", "2027-01-01", id))[0]).toMatchObject({ possible: 2, pending: true });
+    clock("2027-01-02T03:00:00Z");
+    expect((await store.reportRows("2027-01-01", "2027-01-01", id))[0]).toMatchObject({ possible: 3, pending: false });
+    expect(await store.monthShares("2027-01-01", "2027-01-01")).toMatchObject([{ met: 2, possible: 3 }]);
+  });
+  it("shows word of a late night until the entry is in", async () => {
+    const a = await join("a"), usa = await join("b"), note = { category: "work" as const, words: "Release" };
+    await store.setZone(usa, "America/New_York");
+    const seen = async (day: string, id: number) => (await store.board(day, season, a)).find((r) => r.id === id)!.note;
+    clock("2027-01-04T16:00:00Z"); // 21:30 on the 4th in India
+    await store.saveNote(a, "2027-01-05", note);
+    expect(await seen("2027-01-04", a)).toEqual(note);
+    expect(await seen("2027-01-03", a)).toBeNull();
+    clock("2027-01-05T01:30:00Z"); // 7:00 on the 5th in India, 20:30 on the 4th in New York
+    expect(await seen("2027-01-04", a)).toBeNull();
+    expect(await seen("2027-01-05", a)).toEqual(note);
+    await store.saveNote(usa, "2027-01-05", { category: "private", words: null });
+    expect(await seen("2027-01-04", usa)).toEqual({ category: "private", words: null });
+    expect(await seen("2027-01-05", usa)).toEqual({ category: "private", words: null });
+    await store.saveEntry(a, "2027-01-05", night);
+    expect(await seen("2027-01-05", a)).toBeNull();
+    await store.removeNote(usa, "2027-01-05");
+    expect(await store.noteOf(usa, "2027-01-05")).toBeNull();
+  });
+  it("starts a new member on their own date", async () => {
+    clock("2027-01-04T01:30:00Z");
+    const id = (await store.addMember("c", "ccc", true, "America/Los_Angeles"))!;
+    await store.acceptInvite(await store.createInvite(id), "password1", { sleep: -30, wake: 390 });
+    expect((await query<{ d: string }>("SELECT joined_on::text AS d FROM members WHERE id = $1", [id]))[0]!.d).toBe("2027-01-03");
+  });
+
+  it("always keeps one working admin", async () => {
+    const boss = await store.setupAdmin("Boss", "boss", "password1");
+    expect(await store.setActive(boss, false)).toBe(false);
+    expect(await store.setRole(boss, false)).toBe(false);
+    const a = await join("a");
+    await store.setRole(a, true);
+    expect(await store.setActive(boss, false)).toBe(true);
+    expect(await store.setRole(a, false)).toBe(false);
+    await store.setActive(boss, true);
+    const both = await Promise.all([store.setRole(a, false), store.setRole(boss, false)]);
+    expect(both.filter(Boolean)).toHaveLength(1);
+  });
+
+  it("brings everything back from a backup, and never writes over data", async () => {
+    const a = await join("a"), b = await join("b", false);
+    await store.saveEntry(a, "2027-01-04", { ...night, sleep_min: 20, late_category: "other", late_text: "it's \"शादी\" \n 🎉" });
+    await store.saveEntry(b, "2027-01-05", { ...night, sandhya_min: null });
+    await store.setCheer(b, a, "2027-01-04", true);
+    await store.saveNote(a, "2027-01-06", { category: "work", words: "रिलीज़" });
+    await query("INSERT INTO member_away VALUES ($1, '2027-01-02', NULL)", [b]);
+    const all = async () => Object.fromEntries(await Promise.all(["members", "member_away", "entries", "late_notes", "cheers"].map(async (t) => [t, (await query<{ r: unknown }>(`SELECT to_jsonb(x) AS r FROM ${t} x ORDER BY to_jsonb(x)::text`)).map((x) => x.r)])));
+    const before = await all(), file = `${tmpdir()}/backup-rope-${process.pid}.json`;
+    const run = (what: string) => execFileSync("node", ["scripts/backup.mjs", what, file], { env: { ...process.env, DATABASE_URL_UNPOOLED: "" }, stdio: "pipe" }).toString();
+    try {
+      expect(run("backup")).toContain("entries 2");
+      expect(() => run("restore")).toThrow(/खाली नहीं/);
+      expect(await all()).toEqual(before);
+      await query("TRUNCATE members, member_away, sessions, invites, entries, cheers, late_notes RESTART IDENTITY");
+      run("restore");
+      expect(await all()).toEqual(before);
+      expect(await store.tryLogin("user-a", "password1")).toBe(a);
+      expect(await store.addMember("c", "ccc", true)).toBeGreaterThan(b);
+    } finally { rmSync(file, { force: true }); }
+  });
+
+  it("can store every answer the questions accept", async () => {
+    const id = await join("a"), rows: [string, number, number, number | null, string | null][] = [];
+    const steps = [0, 1, 29, 30, 31, 59]; // around each full and half hour
+    const clocks = Array.from({ length: 24 }, (_, h) => steps.map((m) => h * 60 + m)).flat();
+    for (const sleep of clocks) for (const wake of clocks) for (const sandhya of [null, wake, 1439]) {
+      const r = checkEntry({ sleep: toClock(sleep), wake: toClock(wake), sandhyaDone: sandhya === null ? "no" : "yes", sandhya: sandhya === null ? "" : toClock(sandhya), reason: "work", reasonText: "" }, "2027-01-04", { today: "2027-01-05", minutes: 0 }, dict("en").errors);
+      if ("values" in r) rows.push([addDays("2027-01-01", rows.length), r.values.sleep_min, r.values.wake_min, r.values.sandhya_min, r.values.late_category]);
+    }
+    expect(rows.length).toBeGreaterThan(20_000);
+    await query(`INSERT INTO entries(member_id, day, sleep_min, wake_min, sandhya_min, late_category, target_sleep, target_wake, sandhya_required, slept_min)
+      SELECT $1, d, s, w, p, c, -30, 390, true, w - s FROM unnest($2::date[], $3::int[], $4::int[], $5::int[], $6::text[]) AS x(d, s, w, p, c)`, [id, ...[0, 1, 2, 3, 4].map((i) => rows.map((r) => r[i]))]);
+    expect((await query<{ n: number }>("SELECT count(*)::int AS n FROM entries"))[0]!.n).toBe(rows.length);
+  });
+});

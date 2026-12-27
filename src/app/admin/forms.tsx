@@ -1,0 +1,91 @@
+"use client";
+import { startTransition, useActionState, useState } from "react";
+import { addMember, memberAction, type LinkState } from "@/app/actions";
+import { useT } from "@/components/Lang";
+import { guard } from "@/lib/guard";
+import { Field, ZoneSelect } from "@/components/fields";
+import { INDIA } from "@/lib/time";
+import type { AdminRow } from "@/lib/store";
+
+function Result({ state }: { state: LinkState }) {
+  const t = useT();
+  const [copied, setCopied] = useState<string | null>(null);
+  if (state?.error) return <em role="alert">{state.error}</em>;
+  if (!state?.link) return null;
+  const link = state.link;
+  const message = t.admin.linkMessage(state.name ?? "", link);
+  return (
+    <div className="invite" role="status">
+      <p>{t.admin.linkNote(state.name ?? "")}</p>
+      <input readOnly value={link} aria-label={t.admin.privateLink} onFocus={(e) => e.target.select()} />
+      <div className="row">
+        <a className="btn" href={`https://wa.me/?text=${encodeURIComponent(message)}`} target="_blank" rel="noreferrer">{t.admin.whatsapp}</a>
+        <button type="button" className="btn quiet" onClick={() => navigator.clipboard.writeText(link).then(() => setCopied(link), () => {})}>{copied === link ? t.admin.copied : t.admin.copy}</button>
+      </div>
+    </div>
+  );
+}
+
+export function AddMember() {
+  const t = useT();
+  const [name, setName] = useState("");
+  const [username, setUsername] = useState("");
+  const [sandhya, setSandhya] = useState("required");
+  const [zone, setZone] = useState<string>(INDIA);
+  const [state, action, busy] = useActionState<LinkState, FormData>(async (s, f) => {
+    const next = await guard(addMember, { error: t.errors.offline })(s, f);
+    if (next?.link) { setName(""); setUsername(""); setSandhya("required"); setZone(INDIA); }
+    return next;
+  }, null);
+  return (
+    <form action={action} className="card" onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); startTransition(() => action(f)); }}>
+      <h2>{t.admin.newMember}</h2>
+      <Field label={t.gate.name}><input name="name" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} required /></Field>
+      <Field label={t.gate.username} hint={t.admin.usernameHint}><input name="username" value={username} onChange={(e) => setUsername(e.target.value)} autoCapitalize="none" autoComplete="off" required /></Field>
+      <fieldset>
+        <legend>{t.board.sandhya}</legend>
+        <div className="chips">
+          {[["required", t.admin.required], ["optional", t.admin.optional]].map(([v, l]) => (
+            <label key={v}><input type="radio" name="sandhya" value={v} checked={sandhya === v} onChange={() => setSandhya(v!)} /><span>{l}</span></label>
+          ))}
+        </div>
+      </fieldset>
+      <Field label={t.admin.zone}><ZoneSelect value={zone} onChange={setZone} /></Field>
+      <button className="btn wide" disabled={busy}>{t.admin.add}</button>
+      <Result state={state} />
+    </form>
+  );
+}
+
+export function MemberRow({ m }: { m: AdminRow }) {
+  const t = useT();
+  const [state, action, busy] = useActionState<LinkState, FormData>(guard(memberAction, { error: t.errors.offline }), null);
+  const [zone, setZone] = useState(m.tz);
+  const act = (what: string, label: string) => <button name="do" value={what} disabled={busy} className="btn quiet">{label}</button>;
+  return (
+    <li className={m.active ? undefined : "off"}>
+      <p><strong>{m.name}</strong> <small>{m.username}</small></p>
+      <p className="tags">
+        {m.role === "admin" && <span>{t.nav.admin}</span>}
+        <span>{t.admin.sandhya(m.sandhya_required)}</span>
+        {m.tz !== INDIA && <span>{t.zones[m.tz]}</span>}
+        {!m.active ? <span>{t.admin.off}</span> : !m.joined && <span className="wait">{t.admin.notJoined}</span>}
+      </p>
+      <details>
+        <summary>{t.admin.change}</summary>
+        <form action={action}>
+          <input type="hidden" name="id" value={m.id} />
+          <input type="hidden" name="name" value={m.name} />
+          <div className="row">
+            {m.active && act("link", m.joined ? t.admin.resetLink : t.admin.newLink)}
+            {m.sandhya_required ? act("sandhya-off", t.admin.makeOptional) : act("sandhya-on", t.admin.makeRequired)}
+            {m.role === "admin" ? act("admin-off", t.admin.dropAdmin) : act("admin-on", t.admin.makeAdmin)}
+            {m.active ? act("deactivate", t.admin.deactivate) : act("activate", t.admin.activate)}
+          </div>
+          <div className="two zone"><ZoneSelect value={zone} onChange={setZone} />{act("zone", t.admin.setZone)}</div>
+          <Result state={state} />
+        </form>
+      </details>
+    </li>
+  );
+}
