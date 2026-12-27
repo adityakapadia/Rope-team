@@ -71,21 +71,30 @@ export function MemberRow({ m }: { m: AdminRow }) {
         {m.tz !== INDIA && <span>{t.zones[m.tz]}</span>}
         {!m.active ? <span>{t.admin.off}</span> : !m.joined && <span className="wait">{t.admin.notJoined}</span>}
       </p>
-      <details>
-        <summary>{t.admin.change}</summary>
-        <form action={action}>
-          <input type="hidden" name="id" value={m.id} />
-          <input type="hidden" name="name" value={m.name} />
+      {/* Submitted by hand: React's own submit resets the form, which showed India again after a new place was saved. */}
+      <form action={action} onSubmit={(e) => {
+        e.preventDefault();
+        const f = new FormData(e.currentTarget);
+        const pressed = (e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement;
+        f.set(pressed.name, pressed.value);
+        startTransition(() => action(f));
+      }}>
+        <input type="hidden" name="id" value={m.id} />
+        <input type="hidden" name="name" value={m.name} />
+        {/* A sent link cannot be shown again (only its hash is stored), so a new one is one press away until they join. */}
+        {m.active && !m.joined && act("link", t.admin.newLink)}
+        <details>
+          <summary>{t.admin.change}</summary>
           <div className="row">
-            {m.active && act("link", m.joined ? t.admin.resetLink : t.admin.newLink)}
+            {m.active && m.joined && act("link", t.admin.resetLink)}
             {m.sandhya_required ? act("sandhya-off", t.admin.makeOptional) : act("sandhya-on", t.admin.makeRequired)}
             {m.role === "admin" ? act("admin-off", t.admin.dropAdmin) : act("admin-on", t.admin.makeAdmin)}
             {m.active ? act("deactivate", t.admin.deactivate) : act("activate", t.admin.activate)}
           </div>
           <div className="two zone"><ZoneSelect value={zone} onChange={setZone} />{act("zone", t.admin.setZone)}</div>
-          <Result state={state} />
-        </form>
-      </details>
+        </details>
+        <Result state={state} />
+      </form>
     </li>
   );
 }

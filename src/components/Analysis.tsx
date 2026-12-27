@@ -21,9 +21,9 @@ export async function Scope({ me, on, period }: { me: number; on: "me" | "team" 
 }
 
 /** The page is long, so each part is one tap away. */
-export async function Jump({ people }: { people?: boolean }) {
+export async function Jump({ people, sandhya }: { people?: boolean; sandhya: boolean }) {
   const t = await getT();
-  const items = [["sleep", t.report.sleepTitle], ...(people ? [["people", t.report.members]] : []), ["goals", t.me.goals], ["sandhya", t.board.sandhya], ["patterns", t.analysis.patterns]];
+  const items = [["sleep", t.report.sleepTitle], ...(people ? [["people", t.report.members]] : []), ["goals", t.me.goals], ...(sandhya ? [["sandhya", t.board.sandhya]] : []), ["patterns", t.analysis.patterns]];
   return <nav className="jump" aria-label={t.analysis.jump}>{items.map(([id, label]) => <a key={id} href={`#${id}`}>{label}</a>)}</nav>;
 }
 

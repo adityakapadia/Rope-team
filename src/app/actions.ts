@@ -89,7 +89,7 @@ export async function saveEntry(_: EntryState, f: FormData): Promise<EntryState>
   if (text(f, "today") !== now.today) return { errors: { day: t.dayChanged } };
   if (!editableDays(now.today).includes(day)) return { errors: { day: t.dayClosed } };
   const checked = checkEntry({
-    sleep: f.get("sleep"), wake: f.get("wake"), sandhyaDone: f.get("sandhyaDone"),
+    sleep: f.get("sleep"), wake: f.get("wake"), sandhyaDone: me.sandhya_required ? f.get("sandhyaDone") : "no", // never stored for someone without Sandhya, even from an old page
     sandhya: f.get("sandhya"), reason: f.get("reason"), reasonText: f.get("reasonText"),
   }, day, now, t);
   if ("errors" in checked) return checked;
@@ -119,7 +119,7 @@ export async function sandhyaNow(_: FormState, f: FormData): Promise<FormState> 
   const me = await requireMember();
   const { today, minutes } = nowIn(me.tz);
   // On a board from an earlier day this saves nothing and only brings up the new day.
-  if (text(f, "day") === today && editableDays(today).includes(today)) await store.addSandhya(me.id, today, minutes);
+  if (me.sandhya_required && text(f, "day") === today && editableDays(today).includes(today)) await store.addSandhya(me.id, today, minutes);
   revalidatePath("/", "layout");
   return null;
 }

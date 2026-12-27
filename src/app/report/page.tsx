@@ -35,7 +35,7 @@ export default async function GroupReport({ searchParams }: { searchParams: Prom
       <PeriodPick path="/report" period={period} />
       {!r.filled ? <p className="note">{t.report.empty}</p> : (
         <>
-          <Jump people />
+          <Jump people sandhya={r.sandhyaBy.of > 0} />
           <Averages r={r} delta={delta} before={t.report.before(period.kind, period.before?.[0] ?? "")} />
           <NextStep r={r} group goal={CAMP_GROUP} remind={LATE_AFTER - REMIND} />
           <SleepBars r={r} note={byMonth ? t.analysis.teamMonths : t.analysis.teamNights} bars={cuts.map(({ key, rows: xs }) => bar(key, averageSleep(xs, 3)))} />

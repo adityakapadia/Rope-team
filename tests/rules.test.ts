@@ -199,6 +199,13 @@ describe("report", () => {
     expect(report(rows(days("2027-01-01", 10, (i) => (i < 5 ? late : {})))).after).toMatchObject({ late: { n: 5 }, other: { n: 5 } });
     expect(report(rows(days("2027-01-01", 9, (i) => (i < 4 ? late : {})))).after).toBeNull();
   });
+  it("takes Sandhya numbers only from those who were asked", () => {
+    const none = { sandhya_required: false, sandhya_min: null, goals_met: 2, goals_total: 2 };
+    const r = report(rows(days("2027-01-01", 20, (i) => ({ ...(i % 10 < 5 ? late : {}), ...(i % 2 ? none : {}) }))));
+    expect(r.after!.late).toMatchObject({ n: 10, asked: 6, sandhya: 6 }); // the even days among the late ones
+    expect(r.sandhyaGoal).toEqual({ met: 10, of: 10 });
+    expect(report(rows(days("2027-01-01", 10, () => none)))).toMatchObject({ sandhya: null, sandhyaAfter: null, sandhyaBy: { met: 0, of: 0 } });
+  });
   it("keeps periods inside the season", () => {
     const real = seasonFor("2027-03-04"), of = (q: object) => periodOf(q, "2027-03-04", real);
     expect(of({}).kind).toBe("week");

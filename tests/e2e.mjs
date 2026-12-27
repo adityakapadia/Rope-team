@@ -30,13 +30,13 @@ await setup("wrong"); await admin.getByText("The setup token is not right").wait
 assert.equal(await admin.inputValue("[name=name]"), "दिव्यांग", "a rejected form keeps its values");
 await setup(process.env.SETUP_TOKEN); await admin.waitForURL("**/admin");
 
-// one member with optional Sandhya, one living in New York
+// one member without Sandhya, one living in New York
 const invite = async (name, username, extra) => {
   await admin.fill("[name=name]", name); await admin.fill("[name=username]", username); await extra();
   await btn(admin, "Add and create link").click(); await admin.getByText(`Private link for ${name}`).waitFor();
   return admin.getByLabel("Private link").inputValue();
 };
-const link = await invite("अदिति", "Aditi", () => admin.getByText("Optional", { exact: true }).click());
+const link = await invite("अदिति", "Aditi", () => admin.getByText("No Sandhya", { exact: true }).click());
 const farLink = await invite("Ravi", "ravi", () => admin.locator("form.card select").selectOption("America/New_York"));
 const member = await phone();
 await member.goto(link);
@@ -59,9 +59,10 @@ await member.getByLabel("Reason in your own words").fill("GUPT-BAAT"); await btn
 await asks(member, "When did you wake up?"); await btn(member, "Other time").click();
 await member.getByLabel("Exact time").fill("23:00"); await btn(member, "Use this time").click(); await member.getByText("This time has not come yet. It is 7:30 AM where you are.").waitFor();
 await member.getByLabel("Exact time").fill("06:20"); await btn(member, "Use this time").click();
-await asks(member, "When was Sandhya?"); await btn(member, "Not yet").click();
+// no Sandhya: the wake-up time saves the day, and Sandhya appears nowhere for this member
 await member.getByText("1 of 2 goals met").waitFor(); await member.locator(".rope").waitFor();
-await btn(member, "Sandhya done just now").click(); await member.getByText("7:30 AM").waitFor();
+assert.equal(await btn(member, "Sandhya done just now").count(), 0);
+assert.doesNotMatch(await text(member), /Sandhya/);
 
 // a double tap answers one question only; three taps save everything
 await admin.goto(`${S}/`); await admin.locator(".ask-grid button").first().dblclick(); await asks(admin, "When did you wake up?"); await admin.waitForTimeout(400); await asks(admin, "When did you wake up?");
@@ -82,6 +83,7 @@ await member.reload(); assert.match(await text(member), /1 teammate says well do
 const far = await phone();
 await far.goto(farLink); await far.fill("[name=password]", "raat-ka-khana"); await far.fill("[name=password2]", "raat-ka-khana"); await btn(far, "Join the rope").click(); await far.waitForURL(`${S}/`);
 await time(far, "11:15 PM"); await time(far, "7:30 AM"); await btn(far, "Not yet").click(); await far.getByRole("heading", { name: "Today, 30 December" }).waitFor();
+await btn(far, "Sandhya done just now").click(); await btn(far, "Sandhya done just now").waitFor({ state: "detached" });
 await far.getByRole("link", { name: "Next day" }).click(); await far.getByRole("heading", { name: "Thursday, 31 December" }).waitFor();
 assert.match(await text(far), /2 of 2 filled in/);
 // 9 PM there: word of a late night, seen by the team at once
@@ -93,6 +95,7 @@ await admin.reload(); assert.match(await text(admin), /Late night: Travel, Fligh
 
 // a lost connection keeps the form; a form from an earlier day is refused
 await member.getByRole("link", { name: "Change", exact: true }).click(); await member.waitForURL("**/entry?day=2026-12-31"); await member.locator("[name=wake]").waitFor();
+assert.equal(await member.getByText("When was Sandhya?").count(), 0);
 await member.context().setOffline(true);
 await member.fill("[name=wake]", "06:25"); await btn(member, "Save changes").click(); await member.getByText("Could not connect").waitFor();
 assert.equal(await member.inputValue("[name=wake]"), "06:25");
@@ -102,23 +105,33 @@ await btn(member, "Save changes").click(); await member.getByText("The date chan
 
 // yesterday can be filled, older days cannot
 await member.goto(`${S}/entry?day=2026-12-30`); assert.match(await text(member), /Yesterday 30 December/); await asks(member, "When did you fall asleep");
-await time(member, "11:00 PM"); await time(member, "7:30 AM"); await btn(member, "Not done").click(); await member.waitForURL(`${S}/`);
+await time(member, "11:00 PM"); await time(member, "7:30 AM"); await member.waitForURL(`${S}/`);
 await member.goto(`${S}/entry?day=2026-12-20`); assert.equal(await member.inputValue("[name=day]"), "2026-12-31");
 
 // reports
 await admin.goto(`${S}/report?p=week`); assert.match(await text(admin), /Every member[\s\S]*Team average/);
 await admin.locator(".scope").getByRole("link", { name: "Me" }).click(); await admin.waitForURL("**/member/1?p=week"); assert.equal(await admin.locator(".nav [aria-current]").innerText(), "Analysis");
 await admin.locator(".scope").getByRole("link", { name: "Team" }).click(); await admin.waitForURL("**/report?p=week"); await text(admin);
-await admin.locator(".everyone").getByRole("link", { name: "अदिति" }).click(); await admin.waitForURL("**/member/2?p=week"); assert.match(await text(admin), /Asleep on time/);
+await admin.locator(".everyone").getByRole("link", { name: "अदिति" }).click(); await admin.waitForURL("**/member/2?p=week"); assert.match(await text(admin), /Asleep on time/); assert.doesNotMatch(await text(admin), /Sandhya/);
 
 // deactivating signs the member out at once
-const csv = await (await admin.request.get(`${S}/admin/export`)).text(); assert.match(csv, /"2026-12-31","अदिति","aditi","00:15","06:20","365","07:30","Private",""/);
+const csv = await (await admin.request.get(`${S}/admin/export`)).text(); assert.match(csv, /"2026-12-31","अदिति","aditi","00:15","06:20","365","","Private",""/);
 await admin.goto(`${S}/admin`);
 const row = admin.locator(".people li", { hasText: "अदिति" });
-await row.getByText("Change", { exact: true }).click(); await row.getByRole("button", { name: "Deactivate" }).click(); await row.getByText("Deactivated", { exact: true }).waitFor();
+await row.getByText("Change", { exact: true }).click();
+await row.locator("select").selectOption("America/New_York"); await btn(row, "Change place").click(); await row.locator(".tags", { hasText: "New York" }).waitFor();
+await admin.waitForLoadState("networkidle");
+assert.equal(await row.locator("select").inputValue(), "America/New_York", "the saved place stays in the list");
+await row.getByRole("button", { name: "Deactivate" }).click(); await row.getByText("Deactivated", { exact: true }).waitFor();
 await member.goto(`${S}/`); await member.waitForURL(`${S}/login`);
 const self = admin.locator(".people li", { hasText: "दिव्यांग" });
 await self.getByText("Change", { exact: true }).click(); await self.getByRole("button", { name: "Deactivate" }).click(); await self.getByText("At least one active admin").waitFor();
+// someone who has not joined gets a fresh link straight from their row, without opening "Change"
+await invite("Naya", "naya", async () => {});
+await admin.reload();
+const waiting = admin.locator(".people li", { hasText: "Naya" });
+await btn(waiting, "New link").click();
+assert.match(await waiting.getByLabel("Private link").inputValue(), /\/invite\//);
 // every page fits a small phone, and in English no Hindi is left except names people typed
 await admin.setViewportSize({ width: 320, height: 568 });
 for (const path of ["/", "/entry", "/report", "/report?p=year", "/year", "/member/1", "/member/1?p=week", "/profile", "/admin"]) {

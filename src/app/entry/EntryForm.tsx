@@ -73,11 +73,15 @@ export function EntryForm({ day, today, nowMinutes, renderedAt, entry, sandhyaRe
       )}
       <TimePick name="wake" label={t.entry.wakeQ} goal={t.entry.goal(goals.wake)} value={wake} onChange={setWake} now={now} quick={past(WAKE_TIMES)} error={errors.wake} />
       {s !== null && w !== null && w > s && <p className="slept" aria-live="polite">{t.entry.slept} <b>{t.duration(w - s)}</b></p>}
-      <input type="hidden" name="sandhyaDone" value={done} />
-      <TimePick name="sandhya" label={t.entry.sandhyaQ} goal={sandhyaRequired ? undefined : t.entry.optional} value={sandhya} now={now} quick={past(sandhyaTimes(w ?? entry.wake_min))}
-        onChange={(v) => { setSandhya(v); setDone(v ? "yes" : ""); }} disabled={done === "no"}
-        none={{ label: isToday ? t.entry.notYet : t.entry.notDone, on: done === "no", pick: () => setDone(done === "no" ? (sandhya ? "yes" : "") : "no") }} error={errors.sandhya} />
-      {done === "no" && isToday && <small>{t.entry.addLater}</small>}
+      {sandhyaRequired ? (
+        <>
+          <input type="hidden" name="sandhyaDone" value={done} />
+          <TimePick name="sandhya" label={t.entry.sandhyaQ} value={sandhya} now={now} quick={past(sandhyaTimes(w ?? entry.wake_min))}
+            onChange={(v) => { setSandhya(v); setDone(v ? "yes" : ""); }} disabled={done === "no"}
+            none={{ label: isToday ? t.entry.notYet : t.entry.notDone, on: done === "no", pick: () => setDone(done === "no" ? (sandhya ? "yes" : "") : "no") }} error={errors.sandhya} />
+          {done === "no" && isToday && <small>{t.entry.addLater}</small>}
+        </>
+      ) : <input type="hidden" name="sandhyaDone" value="no" />}
       {errors.form && <em role="alert">{errors.form}</em>}
       {errors.day && <em role="alert">{errors.day} <a href="/entry">{t.entry.openToday}</a></em>}
       <button className="btn wide" disabled={busy}>{busy ? t.entry.saving : t.entry.saveChanges}</button>

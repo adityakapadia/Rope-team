@@ -20,6 +20,9 @@ export type Steady = "steady" | "fair" | "varies";
 export type Night = { night: number; nights: number; onTime: number; bed: number };
 export type Part = { from: string; goals: Share; sleep: number | null };
 
+/** `asked` of the `n` mornings had Sandhya as a goal; `sandhya` of those did it. */
+export type Morning = { n: number; wake: number; asked: number; sandhya: number };
+
 export type Report = {
   days: number; filled: number; full: Share;
   goals: Share; sleepGoal: Share; wakeGoal: Share; sandhyaGoal: Share;
@@ -28,7 +31,7 @@ export type Report = {
   bedSpread: number | null; wakeSpread: number | null;
   nights: Night[]; hardest: Night | null; weekendShift: number | null;
   reasons: { reason: Reason; count: number }[]; late: number;
-  after: { late: { n: number; wake: number; sandhya: number }; other: { n: number; wake: number; sandhya: number } } | null;
+  after: { late: Morning; other: Morning } | null;
   bedtimes: number[]; wakeups: number[]; sandhyaBy: Share; sandhyas: number[]; sandhyaAfter: number | null; // minutes from waking to Sandhya
 };
 
@@ -74,8 +77,12 @@ export function report(rows: ReportRow[]): Report {
 
   const isLate = (x: Entry) => x.sleep_min > LATE_AFTER;
   const late = e.filter(isLate), lateDone = closed.filter(isLate), earlyDone = closed.filter((x) => !isLate(x));
-  const gaps = e.flatMap((x) => (x.sandhya_min === null ? [] : [x.sandhya_min - x.wake_min]));
-  const morning = (xs: Entry[]) => ({ n: xs.length, wake: xs.filter(woke).length, sandhya: xs.filter(prayed).length });
+  // Sandhya numbers come only from days on which it was asked.
+  const prayers = e.flatMap((x) => (x.sandhya_required && x.sandhya_min !== null ? [{ at: x.sandhya_min, gap: x.sandhya_min - x.wake_min }] : []));
+  const morning = (xs: Entry[]): Morning => {
+    const asked = xs.filter((x) => x.sandhya_required);
+    return { n: xs.length, wake: xs.filter(woke).length, asked: asked.length, sandhya: asked.filter(prayed).length };
+  };
   const reasons = new Map<Reason, number>();
   for (const x of late) if (x.late_category) reasons.set(x.late_category, (reasons.get(x.late_category) ?? 0) + 1);
 
@@ -83,7 +90,7 @@ export function report(rows: ReportRow[]): Report {
     days: rows.length, filled: e.length, full: count(closed, isFull),
     goals: goalShare(rows), sleepGoal, wakeGoal, sandhyaGoal, misses,
     bed: enoughFor(MIN_MEAN, () => mean(beds)), wake: enoughFor(MIN_MEAN, () => mean(e.map((x) => x.wake_min))), sleep: enoughFor(MIN_MEAN, () => mean(e.map((x) => x.slept_min))),
-    sandhya: gaps.length >= MIN_MEAN ? mean(e.flatMap((x) => (x.sandhya_min === null ? [] : [x.sandhya_min]))) : null,
+    sandhya: prayers.length >= MIN_MEAN ? mean(prayers.map((p) => p.at)) : null,
     ranges: { short: nightsIn("short"), good: nightsIn("good"), long: nightsIn("long") }, before1130: count(e, (x) => x.sleep_min <= LATE_AFTER),
     bedSpread: enoughFor(MIN_SPREAD, () => spread(beds)), wakeSpread: enoughFor(MIN_SPREAD, () => spread(e.map((x) => x.wake_min))),
     nights: pattern,
@@ -95,7 +102,7 @@ export function report(rows: ReportRow[]): Report {
     bedtimes: columns(beds, BED_STEPS), wakeups: columns(e.map((x) => x.wake_min), WAKE_STEPS),
     sandhyaBy: count(due, byNine),
     sandhyas: [...columns(due.flatMap((x) => (x.sandhya_min === null ? [] : [x.sandhya_min])), SANDHYA_STEPS), due.filter((x) => x.sandhya_min === null).length],
-    sandhyaAfter: gaps.length >= MIN_MEAN ? mean(gaps) : null,
+    sandhyaAfter: prayers.length >= MIN_MEAN ? mean(prayers.map((p) => p.gap)) : null,
   };
 }
 

@@ -44,7 +44,7 @@ export async function Goals({ r }: { r: Report }) {
       <h2 className="sub">{t.report.goals}</h2>
       <ul className="bars">{rows.filter(([, s]) => s.of > 0).map(([label, s]) => <Bar key={label} label={label} note={t.report.missed(s.met, s.of)} value={`${percent(s)}%`} share={s.met / s.of} tone={toneOf(s)} />)}</ul>
       {r.days > r.filled && <p className="note">{t.report.unfilled(r.days - r.filled, r.days)}</p>}
-      <p className="legend">{t.report.tones(CAMP_GROUP, CAMP_EACH)}{r.sandhyaGoal.of < r.filled && ` ${t.report.sandhyaNote}`}</p>
+      <p className="legend">{t.report.tones(CAMP_GROUP, CAMP_EACH)}{r.sandhyaGoal.of > 0 && r.sandhyaGoal.of < r.filled && ` ${t.report.sandhyaNote}`}</p>
     </section>
   );
 }
@@ -119,7 +119,7 @@ export async function Late({ r }: { r: Report }) {
           <thead><tr><th /><th>{t.report.afterLate}</th><th>{t.report.afterOther}</th></tr></thead>
           <tbody>
             <tr><th scope="row">{t.report.wakeGoal}</th><td>{line(r.after.late.wake, r.after.late.n)}</td><td>{line(r.after.other.wake, r.after.other.n)}</td></tr>
-            <tr><th scope="row">{t.board.sandhya}</th><td>{line(r.after.late.sandhya, r.after.late.n)}</td><td>{line(r.after.other.sandhya, r.after.other.n)}</td></tr>
+            {r.after.late.asked + r.after.other.asked > 0 && <tr><th scope="row">{t.board.sandhya}</th>{[r.after.late, r.after.other].map((m, i) => <td key={i}>{m.asked ? line(m.sandhya, m.asked) : "–"}</td>)}</tr>}
           </tbody>
         </table>
       )}

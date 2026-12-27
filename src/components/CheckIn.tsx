@@ -44,6 +44,9 @@ export function CheckIn({ day, today, nowMinutes, renderedAt, saved, goals, sand
   // Never offer a time that has not come yet.
   const past = (xs: number[]) => (isToday ? xs.filter((m) => m <= nowMinutes) : xs);
 
+  // Someone without Sandhya is never asked about it: the wake-up time saves the day.
+  const lastStep: Step = sandhyaRequired ? "sandhya" : "wake";
+
   // The next question lands under the same finger, so a double tap must not answer it.
   const go = (next: Step) => {
     setStep(next); setMore(false); setExact(""); setProblem(null); setSettling(true);
@@ -54,10 +57,10 @@ export function CheckIn({ day, today, nowMinutes, renderedAt, saved, goals, sand
 
   useEffect(() => {
     if (!errors) return;
-    if (errors.form) return setProblem({ step: "sandhya", text: errors.form, retry: true });
+    if (errors.form) return setProblem({ step: lastStep, text: errors.form, retry: true });
     const at = STEPS.find((s) => errors[s]);
     if (at) { setStep(at); setMore(at !== "reason"); setProblem({ step: at, text: errors[at]! }); }
-  }, [errors]);
+  }, [errors, lastStep]);
   useEffect(() => {
     if (!done) return;
     if (done.full) navigator.vibrate?.([30, 60, 80]);
@@ -87,11 +90,12 @@ export function CheckIn({ day, today, nowMinutes, renderedAt, saved, goals, sand
     setWake(m);
     if (sleep !== null && m <= sleep) return setProblem({ step: "wake", text: t.errors.wakeBeforeSleep });
     if (isToday && m > now()) return setProblem({ step: "wake", text: t.errors.future(now()) });
-    go("sandhya");
+    if (sandhyaRequired) return go("sandhya");
+    finish(null, m);
   };
-  const finish = (m: number | null) => {
+  const finish = (m: number | null, woke = wake!) => {
     const f = new FormData();
-    const fields = { day, today, sleep: toClock(sleep!), wake: toClock(wake!), sandhyaDone: m === null ? "no" : "yes", sandhya: m === null ? "" : toClock(m), reason: reason ?? "", reasonText: words };
+    const fields = { day, today, sleep: toClock(sleep!), wake: toClock(woke), sandhyaDone: m === null ? "no" : "yes", sandhya: m === null ? "" : toClock(m), reason: reason ?? "", reasonText: words };
     for (const [k, v] of Object.entries(fields)) f.set(k, v);
     setProblem(null); send(f);
   };
@@ -114,14 +118,14 @@ export function CheckIn({ day, today, nowMinutes, renderedAt, saved, goals, sand
   return (
     <section className={settling ? "ask settling" : "ask"} aria-label={t.ask.label}>
       <p className="ask-steps">
-        {[0, 1, 2].map((i) => <i key={i} className={i < knots ? "on" : i === knots ? "at" : ""} />)}
+        {(sandhyaRequired ? [0, 1, 2] : [0, 1]).map((i) => <i key={i} className={i < knots ? "on" : i === knots ? "at" : ""} />)}
         {step !== "sleep" && <button type="button" onClick={() => go("sleep")} aria-label={t.ask.again(t.ask.slept(sleep!))}>{t.ask.slept(sleep!)} <Pencil /></button>}
         {step === "sandhya" && <button type="button" onClick={() => go("wake")} aria-label={t.ask.again(t.ask.woke(wake!))}>{t.ask.woke(wake!)} <Pencil /></button>}
       </p>
       <h2 ref={title} tabIndex={-1}>{step === "sleep" ? (isToday ? t.ask.lastNight : t.entry.sleepQ) : step === "reason" ? t.entry.whyLate : step === "wake" ? t.entry.wakeQ : t.entry.sandhyaQ}</h2>
       {step === "reason" && <p className="ask-goal">{t.ask.reasonHint}</p>}
       {step === "wake" && note && reason && sleep! > LATE_AFTER && <p className="ask-goal">{t.board.lateReason}: {t.reasons[reason]} <button type="button" className="link" onClick={() => go("reason")}>{t.board.change}</button></p>}
-      {step === "sandhya" && <p className="ask-goal">{sandhyaRequired ? t.duration(wake! - sleep!) + t.ask.ofSleep : t.entry.optional}</p>}
+      {step === "sandhya" && <p className="ask-goal">{t.duration(wake! - sleep!) + t.ask.ofSleep}</p>}
 
       {step === "reason" ? (
         <>
@@ -144,7 +148,7 @@ export function CheckIn({ day, today, nowMinutes, renderedAt, saved, goals, sand
             </div>
           ) : (
             <div className={`ask-grid ${step === "wake" ? "three" : ""}`}>
-              {step === "wake" && isToday && nowMinutes <= 660 && <button type="button" onClick={() => pickWake(now())}>{t.entry.now}</button>}
+              {step === "wake" && isToday && nowMinutes <= 660 && <button type="button" disabled={busy} onClick={() => pickWake(now())}>{t.entry.now}</button>}
               {step === "sandhya" && isToday && <button type="button" className={recent ? "main" : ""} disabled={busy} onClick={() => finish(now())}>{t.ask.justNow}{!recent && <small>{t.time(now())}</small>}</button>}
               {step === "sandhya" && <button type="button" disabled={busy} onClick={() => finish(null)}>{isToday ? t.entry.notYet : t.entry.notDone}</button>}
               {past(quick).map(time)}
@@ -156,7 +160,7 @@ export function CheckIn({ day, today, nowMinutes, renderedAt, saved, goals, sand
       )}
       {busy && <p className="ask-goal" role="status">{t.entry.saving}</p>}
       {step !== "reason" && !more && !busy && problemNote}
-      {step === "sandhya" && problem?.retry && !busy && <button type="button" className="btn wide" onClick={() => last.current && send(last.current)}>{t.page.retry}</button>}
+      {step === lastStep && problem?.retry && !busy && <button type="button" className="btn wide" onClick={() => last.current && send(last.current)}>{t.page.retry}</button>}
       {errors?.day && <em role="alert">{errors.day} <button type="button" className="link" onClick={() => location.assign("/")}>{t.entry.openToday}</button></em>}
     </section>
   );

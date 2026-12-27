@@ -35,6 +35,7 @@ export default async function MemberPage({ params, searchParams }: { params: Pro
   const entries = rows.flatMap((x) => (x.entry ? [x.entry] : []));
   const due = new Set(sandhyaDue(rows).map((e) => e.day));
   const run = streaks(filled, last);
+  const prays = entries.some((e) => e.sandhya_required); // no Sandhya column for someone never asked
   const byMonth = period.kind === "year";
   const days = Math.round((Date.parse(period.to) - Date.parse(period.from)) / 86_400_000) + 1;
   const at = (day: string) => Math.round((Date.parse(day) - Date.parse(period.from)) / 86_400_000) + 1;
@@ -47,7 +48,7 @@ export default async function MemberPage({ params, searchParams }: { params: Pro
       <p className="run"><b>{run.current}</b> {t.me.run(run.current)} <small>{t.me.best(run.best)}{who.tz !== me.tz && ` · ${t.zones[who.tz]}`}</small></p>
       {!r.filled ? <p className="note">{t.report.empty}</p> : (
         <>
-          <Jump />
+          <Jump sandhya={r.sandhyaBy.of > 0} />
           <Averages r={r} delta={delta} before={t.report.before(period.kind, period.before?.[0] ?? "")} team={report(team)} />
           <NextStep r={r} group={false} goal={CAMP_GROUP} remind={who.target_sleep - REMIND} />
           <SleepBars r={r} note={byMonth ? t.analysis.myMonths : t.analysis.myNights} bars={slots(rows, period.kind).map(({ key, rows: xs }) => {
@@ -67,12 +68,12 @@ export default async function MemberPage({ params, searchParams }: { params: Pro
             <details>
               <summary>{t.me.table}</summary>
               <table>
-                <thead><tr><th>{t.me.day}</th><th>{t.board.slept}</th><th>{t.board.woke}</th><th>{t.report.sleepTitle}</th><th>{t.board.sandhya}</th><th>{t.me.goals}</th></tr></thead>
+                <thead><tr><th>{t.me.day}</th><th>{t.board.slept}</th><th>{t.board.woke}</th><th>{t.report.sleepTitle}</th>{prays && <th>{t.board.sandhya}</th>}<th>{t.me.goals}</th></tr></thead>
                 <tbody>
                   {[...entries].reverse().map((e) => (
                     <tr key={e.day} className={isFull(e) ? "full" : undefined}>
                       <th scope="row">{t.day(e.day)}{e.late_category && <small>{t.reasons[e.late_category]}{e.late_text && `, ${e.late_text}`}</small>}</th>
-                      <td>{shortTime(e.sleep_min)}</td><td>{shortTime(e.wake_min)}</td><td><span className="pill" style={{ background: sleepColor(e.slept_min) }}>{t.analysis.clock(e.slept_min)}</span></td><td className={due.has(e.day) && !byNine(e) ? "bad" : undefined}>{e.sandhya_min === null ? t.no : shortTime(e.sandhya_min)}</td>
+                      <td>{shortTime(e.sleep_min)}</td><td>{shortTime(e.wake_min)}</td><td><span className="pill" style={{ background: sleepColor(e.slept_min) }}>{t.analysis.clock(e.slept_min)}</span></td>{prays && <td className={due.has(e.day) && !byNine(e) ? "bad" : undefined}>{!e.sandhya_required ? "–" : e.sandhya_min === null ? t.no : shortTime(e.sandhya_min)}</td>}
                       <td>{e.goals_met}/{e.goals_total}</td>
                     </tr>
                   ))}

@@ -73,7 +73,7 @@ export default async function Board({ searchParams }: { searchParams: Promise<{ 
 
         {day === last && noteFor && <LateNote key={noteFor} day={noteFor} note={note} />}
         {open && !mine && <Link className="btn wide" href="/entry">{t.board.fill}</Link>}
-        {day === today && mine && mine.sandhya_min === null && <SandhyaNow day={today} />}
+        {me.sandhya_required && day === today && mine && mine.sandhya_min === null && <SandhyaNow day={today} />}
         {yesterday?.length === 0 && <p className="missed">{t.board.missed} <Link href={`/entry?day=${before}`}>{t.board.fillMissed}</Link></p>}
 
         <ol className="rope">
@@ -90,7 +90,7 @@ export default async function Board({ searchParams }: { searchParams: Promise<{ 
                       <span className="facts">
                         <span className={e.sleep_min <= e.target_sleep ? "met" : "miss"}><i>{t.board.slept}</i>{t.time(e.sleep_min)}</span>
                         <span className={e.wake_min <= e.target_wake ? "met" : "miss"}><i>{t.board.woke}</i>{t.time(e.wake_min)}</span>
-                        <span className={e.sandhya_min !== null ? "met" : e.sandhya_required ? "miss" : ""}><i>{t.board.sandhya}</i>{e.sandhya_min !== null ? t.time(e.sandhya_min) : t.no}</span>
+                        {e.sandhya_required && <span className={e.sandhya_min !== null ? "met" : "miss"}><i>{t.board.sandhya}</i>{e.sandhya_min !== null ? t.time(e.sandhya_min) : t.no}</span>}
                         <span><i>{t.board.sleep}</i>{t.duration(e.slept_min)}</span>
                       </span>
                       {e.late_category && <span className="reason">{t.board.lateReason}: {t.reasons[e.late_category]}{e.late_text && `, ${e.late_text}`}</span>}

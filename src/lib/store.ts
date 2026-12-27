@@ -139,8 +139,12 @@ export type AdminRow = { id: number; name: string; username: string; role: "memb
 export const allMembers = () => query<AdminRow>(
   "SELECT id, name, username, role, active, sandhya_required, password_hash IS NOT NULL AS joined, tz FROM members ORDER BY active DESC, id");
 
-export const setSandhya = (id: number, required: boolean) =>
-  query("UPDATE members SET sandhya_required = $2 WHERE id = $1", [id, required]);
+/** Takes effect from the member's own today: an entry already saved this morning follows the new setting. */
+export const setSandhya = (id: number, required: boolean) => transaction(async (q) => {
+  await q("UPDATE members SET sandhya_required = $2 WHERE id = $1", [id, required]);
+  await q(`UPDATE entries e SET sandhya_required = m.sandhya_required, updated_at = now() FROM members m
+    WHERE m.id = e.member_id AND m.id = $1 AND e.day = ${TODAY("$2")}`, [id, moment()]);
+});
 
 export const setZone = (id: number, tz: string) => query("UPDATE members SET tz = $2 WHERE id = $1", [id, tz]);
 

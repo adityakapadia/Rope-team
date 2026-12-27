@@ -36,6 +36,14 @@ describe.skipIf(!isTest)("store", () => {
     expect(await store.addMember("other", "ram", true)).toBeNull();
   });
 
+  it("applies a Sandhya change from today, not to earlier days", async () => {
+    const id = await join("ram");
+    for (const day of ["2027-01-04", "2027-01-05"]) await store.saveEntry(id, day, { ...night, sandhya_min: null });
+    await store.setSandhya(id, false);
+    expect((await store.entriesOf(id, "2027-01-04", "2027-01-05")).map((e) => [e.day, e.sandhya_required, e.goals_total]).sort())
+      .toEqual([["2027-01-04", true, 3], ["2027-01-05", false, 2]]);
+  });
+
   it("locks after ten wrong passwords", async () => {
     await join("ram");
     for (let i = 0; i < 10; i++) expect(await store.tryLogin("user-ram", "nope")).toBeNull();
