@@ -1,10 +1,10 @@
 import type { Dict } from "./i18n";
 import { addDays, parseBedtime, parseClock } from "./time";
 
-export const LATE_AFTER = -30; // 11:30 PM. Asleep at exactly 11:30 is not late.
-// One-tap times. The group decided to be asleep around 11:30 PM and up between 6:00 and 7:30 AM.
-export const SLEEP_TIMES = [-30, -45, -60, -75];
-export const MORE_SLEEP = [-150, -120, -105, -90, -15, 0, 15, 30, 45, 60, 90, 120];
+export const LATE_AFTER = 0; // Midnight. Asleep at exactly 12:00 is not late.
+// One-tap times. The group decided to be asleep by 12:00 AM and up between 6:00 and 7:30 AM.
+export const SLEEP_TIMES = [0, -15, -30, -45];
+export const MORE_SLEEP = [-150, -120, -105, -90, -75, -60, 15, 30, 45, 60, 90, 120];
 export const WAKE_TIMES = [360, 375, 390, 405, 420, 435, 450];
 export const MORE_WAKE = [240, 270, 300, 315, 330, 345, 465, 480, 495, 510, 540, 570];
 /** The next four quarter hours after waking. */

@@ -17,7 +17,7 @@ const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const near = (m, spread) => Math.round((m + (rnd() + rnd() - 1) * spread) / 5) * 5;
 const salt = randomBytes(16);
 const hash = `${salt.toString("base64")}:${scryptSync("demo-pass-1", salt, 32, { N: 32768, r: 8, p: 1, maxmem: 2 ** 26 }).toString("base64")}`;
-const people = [["आरव", -30, 390], ["मीरा", -120, 330], ["कबीर", -60, 400], ["अनन्या", -90, 375], ["विवान", -45, 405], ["इशिता", -105, 345], ["रोहन", -60, 390], ["तारा", -90, 360], ["देव", -75, 390], ["काव्या", -110, 340], ["नील", -50, 410], ["सिया", -95, 365]];
+const people = [["आरव", 0, 390], ["मीरा", -120, 330], ["कबीर", -60, 400], ["अनन्या", -90, 375], ["विवान", -45, 405], ["इशिता", -105, 345], ["रोहन", -60, 390], ["तारा", -90, 360], ["देव", -75, 390], ["काव्या", -110, 340], ["नील", -50, 410], ["सिया", -95, 365]];
 const reasons = [["work", "Release की तैयारी"], ["travel", "Train देर से पहुँची"], ["family", null], ["phone", null], ["private", null], ["other", "पड़ोस में शादी थी"], ["work", null]];
 for (const [i, [name, ts, tw]] of people.entries()) {
   const required = i % 5 !== 4;
@@ -33,7 +33,7 @@ for (const [i, [name, ts, tw]] of people.entries()) {
     const sleep = near(ts - 15 + (slip ? 75 : 0) + (weekend && !strong ? 15 : 0), slip ? 45 : 15);
     const wake = Math.max(near(tw - 15 + (slip ? 25 : 0), 15), 240);
     const sandhya = rnd() < (slip ? 0.6 : strong ? 0.99 : 0.95) ? wake + near(30, 15) : null;
-    const [cat, text] = sleep > -30 ? reasons[Math.floor(rnd() * reasons.length)] : [null, null];
+    const [cat, text] = sleep > 0 ? reasons[Math.floor(rnd() * reasons.length)] : [null, null];
     await db.query(
       `INSERT INTO entries(member_id, day, sleep_min, wake_min, sandhya_min, late_category, late_text, target_sleep, target_wake, sandhya_required, slept_min)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`, [id, day, sleep, wake, sandhya, cat, text, ts, tw, required, wake - sleep]);

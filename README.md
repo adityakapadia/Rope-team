@@ -35,7 +35,7 @@ Climbers on one rope move together. **Rope Team** is a private web app for 15 to
 |---|---|
 | Goals | Each member chooses a bedtime and a wake-up time. The admin decides who has Sandhya as a goal |
 | Sleep | 7 hours is the team's ideal and 6 to 8 is fine. The colour is green at 7, turns yellow and red when shorter, blue and violet when longer |
-| Late nights | Asleep after 11:30 PM needs a reason. "Private" is a reason too, and then no words are stored |
+| Late nights | Asleep after midnight needs a reason. "Private" is a reason too, and then no words are stored |
 | Sandhya | Red in the analysis when it was not done by 9:00 AM |
 | Editing | Only today and yesterday can be filled in or changed |
 | Monthly camp | Reached when the team meets 95% of its goals and every member at least 60% |

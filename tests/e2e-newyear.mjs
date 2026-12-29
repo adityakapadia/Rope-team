@@ -12,7 +12,7 @@ const signIn = async (username, password) => {
 };
 const p = await signIn("divyang", "pahad-chadho"), btn = (name) => p.getByRole("button", { name, exact: true });
 await p.getByText("Friday, 1 January").waitFor();
-await p.locator(".ask-grid").getByRole("button", { name: "10:45 PM" }).click(); await p.locator(".ask-grid").getByRole("button", { name: "6:30 AM" }).click(); await p.locator(".ask-grid").getByRole("button", { name: "7:00 AM" }).click(); await p.getByText("Knot tied!").waitFor(); await p.getByText("1 full day", { exact: true }).waitFor();
+await p.locator(".ask-grid").getByRole("button", { name: "11:15 PM" }).click(); await p.locator(".ask-grid").getByRole("button", { name: "6:30 AM" }).click(); await p.locator(".ask-grid").getByRole("button", { name: "7:00 AM" }).click(); await p.getByText("Knot tied!").waitFor(); await p.getByText("1 full day", { exact: true }).waitFor();
 assert.equal(await p.getByLabel("Previous day").count(), 0, "trial days are out of reach");
 await p.goto(`${S}/?day=2026-12-31`); await p.getByRole("heading", { name: "Today, 1 January" }).waitFor();
 await p.goto(`${S}/entry`); await p.locator("[name=wake]").waitFor(); assert.equal(await p.getByRole("link", { name: /Yesterday/ }).count(), 0, "31 December cannot be written any more");

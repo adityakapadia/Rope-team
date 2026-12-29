@@ -91,9 +91,10 @@ describe("season", () => {
 
 describe("entry", () => {
   it("accepts a normal night", () => expect(values(check({}))).toMatchObject({ sleep_min: -90, wake_min: 370, sandhya_min: 400, late_category: null }));
-  it("asks for a reason only after 11:30", () => {
-    expect(errors(check({ sleep: "23:30" }))).toEqual([]);
-    expect(errors(check({ sleep: "23:31" }))).toEqual(["reason"]);
+  it("asks for a reason only after midnight", () => {
+    expect(errors(check({ sleep: "23:31" }))).toEqual([]);
+    expect(errors(check({ sleep: "00:00" }))).toEqual([]);
+    expect(errors(check({ sleep: "00:01" }))).toEqual(["reason"]);
     expect(errors(check({ sleep: "00:40" }))).toEqual(["reason"]);
     expect(values(check({ sleep: "22:00", reason: "work" })).late_category).toBeNull();
   });
@@ -191,9 +192,9 @@ describe("report", () => {
     expect(r.hardest).toMatchObject({ night: 5, nights: 4, onTime: 0, bed: 30 });
     expect(report(rows(days("2027-01-01", 28))).hardest).toBeNull();
   });
-  it("puts 11:30 exactly with the nights in time", () => {
+  it("puts midnight exactly with the nights in time", () => {
     const at = (m: number) => report(rows([entry("2027-01-01", { sleep_min: m })])).bedtimes.indexOf(1);
-    expect([-121, -120, -90, -60, -30, -29, 0, 1, 30, 31].map(at)).toEqual([0, 1, 2, 3, 3, 4, 4, 5, 5, 6]);
+    expect([-91, -90, -60, -30, 0, 1, 30, 31, 60, 61].map(at)).toEqual([0, 1, 2, 3, 3, 4, 4, 5, 5, 6]);
   });
   it("compares late and other nights only with five of each", () => {
     expect(report(rows(days("2027-01-01", 10, (i) => (i < 5 ? late : {})))).after).toMatchObject({ late: { n: 5 }, other: { n: 5 } });

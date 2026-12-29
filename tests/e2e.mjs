@@ -41,7 +41,7 @@ const farLink = await invite("Ravi", "ravi", () => admin.locator("form.card sele
 const member = await phone();
 await member.goto(link);
 await member.fill("[name=password]", "subah-uthna"); await member.fill("[name=password2]", "subah-uthna");
-await btn(member, "11:00").click(); assert.match(await text(member), /7h 30m/);
+await btn(member, "11:15").click(); assert.match(await text(member), /7h 15m/);
 await btn(member, "Join the rope").click(); await member.waitForURL(`${S}/`);
 const again = await phone(); await again.goto(link); assert.match(await text(again), /does not work/);
 await member.goto(`${S}/admin`); await member.waitForURL(`${S}/`);
@@ -105,7 +105,7 @@ await btn(member, "Save changes").click(); await member.getByText("The date chan
 
 // yesterday can be filled, older days cannot
 await member.goto(`${S}/entry?day=2026-12-30`); assert.match(await text(member), /Yesterday 30 December/); await asks(member, "When did you fall asleep");
-await time(member, "11:00 PM"); await time(member, "7:30 AM"); await member.waitForURL(`${S}/`);
+await time(member, "11:15 PM"); await time(member, "7:30 AM"); await member.waitForURL(`${S}/`);
 await member.goto(`${S}/entry?day=2026-12-20`); assert.equal(await member.inputValue("[name=day]"), "2026-12-31");
 
 // reports

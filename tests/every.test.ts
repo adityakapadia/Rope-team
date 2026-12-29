@@ -160,7 +160,7 @@ describe("any report", () => {
     if (rnd() > fill) return { member_id: 1, date, entry: null, possible, pending: false, early: false };
     const sleep = int(-360, 300), wake = int(Math.max(0, sleep + 1), Math.min(1079, sleep + 960)), sandhya = rnd() < 0.7 ? int(wake, 1439) : null, goal = int(-300, 120), up = int(180, 600);
     const met = Number(sleep <= goal) + Number(wake <= up) + Number(required && sandhya !== null), pending = last && required && sandhya === null;
-    const entry: Entry = { day: date, sleep_min: sleep, wake_min: wake, sandhya_min: sandhya, late_category: sleep > -30 ? REASONS[int(0, 6)]! : null, late_text: null, target_sleep: goal, target_wake: up, sandhya_required: required, goals_met: met, goals_total: possible, slept_min: wake - sleep };
+    const entry: Entry = { day: date, sleep_min: sleep, wake_min: wake, sandhya_min: sandhya, late_category: sleep > 0 ? REASONS[int(0, 6)]! : null, late_text: null, target_sleep: goal, target_wake: up, sandhya_required: required, goals_met: met, goals_total: possible, slept_min: wake - sleep };
     return { member_id: 1, date, entry, possible: pending ? possible - 1 : possible, pending, early: pending && rnd() < 0.5 };
   });
 
@@ -175,7 +175,7 @@ describe("any report", () => {
       expect(sum(r.bedtimes)).toBe(r.filled); expect(sum(r.wakeups)).toBe(r.filled);
       expect(sum(r.sandhyas)).toBe(r.sandhyaBy.of);
       expect(sum(r.reasons.map((x) => x.count))).toBe(r.late);
-      expect(r.before1130.met + r.late).toBe(r.filled);
+      expect(r.inTime.met + r.late).toBe(r.filled);
       expect(sum(r.misses.map((x) => x.count))).toBe(r.goals.of - r.goals.met);
       if (r.sleep !== null) expect(r.sleep).toBeCloseTo(averageSleep(rows)!, 6); else expect(r.filled).toBeLessThan(3);
       for (const kind of ["week", "month", "year"] as Kind[]) expect(slots(rows, kind).flatMap((s) => s.rows)).toHaveLength(rows.length);

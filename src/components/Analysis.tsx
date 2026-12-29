@@ -42,7 +42,7 @@ export async function Averages({ r, delta, before, team }: { r: Report; delta: D
     [t.me.avgBed, t.time(five(r.bed)), team && steady(r.bedSpread), beside(team?.bed != null ? t.time(five(team.bed)) : null)],
     [t.me.avgWake, t.time(five(r.wake!)), team && steady(r.wakeSpread), beside(team?.wake != null ? t.time(five(team.wake)) : null)]);
   if (r.sandhya !== null) tiles.push([t.analysis.sandhya, t.time(five(r.sandhya)), t.analysis.afterWaking(t.duration(five(r.sandhyaAfter!))), beside(team?.sandhya != null ? t.time(five(team.sandhya)) : null)]);
-  tiles.push([t.report.before1130, t.report.of(r.before1130.met, r.before1130.of)]);
+  tiles.push([t.report.inTime, t.report.of(r.inTime.met, r.inTime.of)]);
   return (
     <section className="averages">
       {r.sleep === null ? <p className="note">{t.report.few(r.filled, 3)}</p> : (

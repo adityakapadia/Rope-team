@@ -27,7 +27,7 @@ export type Report = {
   days: number; filled: number; full: Share;
   goals: Share; sleepGoal: Share; wakeGoal: Share; sandhyaGoal: Share;
   misses: { kind: Miss; count: number }[]; // biggest first, in goals missed
-  bed: number | null; wake: number | null; sleep: number | null; sandhya: number | null; ranges: Record<Zone, number>; before1130: Share;
+  bed: number | null; wake: number | null; sleep: number | null; sandhya: number | null; ranges: Record<Zone, number>; inTime: Share;
   bedSpread: number | null; wakeSpread: number | null;
   nights: Night[]; hardest: Night | null; weekendShift: number | null;
   reasons: { reason: Reason; count: number }[]; late: number;
@@ -35,8 +35,8 @@ export type Report = {
   bedtimes: number[]; wakeups: number[]; sandhyaBy: Share; sandhyas: number[]; sandhyaAfter: number | null; // minutes from waking to Sandhya
 };
 
-// Where each column of the bedtime chart ends: before 10:00, from 10:00, from 10:30, 11:00 to 11:30, after 11:30, after 12:00, after 12:30.
-export const BED_STEPS = [-120, -90, -60, LATE_AFTER + 1, 1, 31];
+// Where each column of the bedtime chart ends: before 10:30, from 10:30, from 11:00, 11:30 to 12:00, after 12:00, after 12:30, after 1:00.
+export const BED_STEPS = [-90, -60, -30, LATE_AFTER + 1, 31, 61];
 // The same for waking up: before 5:00, then half hours, 7:00 to 7:30, after 7:30.
 const WAKE_STEPS = [300, 330, 360, 390, 420, 451];
 // Sandhya: before 6:00, 6 to 7, 7 to 8, 8 to 9, after 9:00. A sixth column counts the mornings without one.
@@ -91,7 +91,7 @@ export function report(rows: ReportRow[]): Report {
     goals: goalShare(rows), sleepGoal, wakeGoal, sandhyaGoal, misses,
     bed: enoughFor(MIN_MEAN, () => mean(beds)), wake: enoughFor(MIN_MEAN, () => mean(e.map((x) => x.wake_min))), sleep: enoughFor(MIN_MEAN, () => mean(e.map((x) => x.slept_min))),
     sandhya: prayers.length >= MIN_MEAN ? mean(prayers.map((p) => p.at)) : null,
-    ranges: { short: nightsIn("short"), good: nightsIn("good"), long: nightsIn("long") }, before1130: count(e, (x) => x.sleep_min <= LATE_AFTER),
+    ranges: { short: nightsIn("short"), good: nightsIn("good"), long: nightsIn("long") }, inTime: count(e, (x) => x.sleep_min <= LATE_AFTER),
     bedSpread: enoughFor(MIN_SPREAD, () => spread(beds)), wakeSpread: enoughFor(MIN_SPREAD, () => spread(e.map((x) => x.wake_min))),
     nights: pattern,
     // Named only when it is clearly harder than usual, not for the smallest difference.
