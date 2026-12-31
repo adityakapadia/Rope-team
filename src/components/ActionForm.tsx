@@ -4,7 +4,7 @@ import { guard } from "@/lib/guard";
 import { useLang, useT } from "./Lang";
 import type { FormState } from "@/app/actions";
 
-export function ActionForm({ action, submit, children }: { action: (s: FormState, f: FormData) => Promise<FormState>; submit: string; children: ReactNode }) {
+export function ActionForm({ action, submit, quiet, children }: { action: (s: FormState, f: FormData) => Promise<FormState>; submit: string; quiet?: boolean; children: ReactNode }) {
   const t = useT();
   const lang = useLang();
   // A message stays in the language it was written in, so it is hidden once the language changes.
@@ -17,7 +17,7 @@ export function ActionForm({ action, submit, children }: { action: (s: FormState
       {children}
       {state?.error && <em role="alert">{state.error}</em>}
       {state?.done && <p className="ok" role="status">{state.done}</p>}
-      <button className="btn wide" disabled={busy}>{busy ? t.wait : submit}</button>
+      <button className={quiet ? "btn quiet wide" : "btn wide"} disabled={busy}>{busy ? t.wait : submit}</button>
     </form>
   );
 }

@@ -39,6 +39,8 @@ for (const [i, [name, ts, tw]] of people.entries()) {
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`, [id, day, sleep, wake, sandhya, cat, text, ts, tw, required, wake - sleep]);
   }
 }
+// Exam days, so every page is also seen with them: demo2 had a week last week, demo6 (in the USA) is in the middle of one.
+await db.query("INSERT INTO exam_days(member_id, day) SELECT 2, d::date FROM generate_series($1::date - 9, $1::date - 5, '1 day') d UNION ALL SELECT 6, d::date FROM generate_series($1::date - 2, $1::date + 3, '1 day') d", [last]);
 await db.query("INSERT INTO cheers(from_id, to_id, day) SELECT m.id, e.member_id, e.day FROM entries e JOIN members m ON m.id <> e.member_id WHERE (m.id * 7 + e.member_id * 3) % 5 = 0 AND e.day >= $1::date - 3", [last]);
 await db.query("INSERT INTO late_notes(member_id, day, category, words) VALUES (4, $1, 'travel', 'Train रात 1 बजे पहुँचेगी'), (6, $1, 'work', 'Release tonight')", [last]);
 await db.end();

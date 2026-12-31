@@ -34,7 +34,7 @@ export function EntryForm({ day, today, nowMinutes, renderedAt, entry, sandhyaRe
   useEffect(() => {
     if (!saved) return;
     window.scrollTo({ top: 0 });
-    if (saved.full) navigator.vibrate?.([30, 60, 80]);
+    if (saved.full && !saved.exam) navigator.vibrate?.([30, 60, 80]);
   }, [saved]);
   useEffect(() => {
     if (state && "errors" in state) document.querySelector("[role=alert]")?.scrollIntoView({ block: "center" });
@@ -42,12 +42,12 @@ export function EntryForm({ day, today, nowMinutes, renderedAt, entry, sandhyaRe
 
   if (saved && saved.at !== closed) {
     return (
-      <section className={`tied ${saved.full ? "full" : ""}`} role="status">
+      <section className={`tied ${saved.full && !saved.exam ? "full" : ""}`} role="status">
         <svg viewBox="0 0 200 120" aria-hidden="true">
           <path className="strand" pathLength="1" d="M-10 60 H60 C100 60 128 18 104 14 C76 10 78 104 106 104 C132 104 104 60 140 60 H210" />
         </svg>
-        <h2>{saved.full ? t.entry.doneFull : t.entry.done}</h2>
-        <p>{saved.full ? t.entry.doneFullText : t.entry.doneText(saved.met, saved.total)}</p>
+        <h2>{saved.full && !saved.exam ? t.entry.doneFull : t.entry.done}</h2>
+        <p>{saved.exam ? t.exam.notCounted : saved.full ? t.entry.doneFullText : t.entry.doneText(saved.met, saved.total)}</p>
         <Link className="btn" href={`/?day=${day}`}>{t.entry.seeBoard}</Link>
         <button className="link" type="button" onClick={() => setClosed(saved.at)}>{t.entry.edit}</button>
       </section>

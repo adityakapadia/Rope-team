@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { checkExam, daysBetween, examWindow, spans } from "@/lib/exam";
 import { camps, streaks } from "@/lib/insights";
 import { change, goalsShort, parts, periodOf, report } from "@/lib/report";
 import { checkEntry, checkTargets, noteDay, sandhyaTimes, type Entry } from "@/lib/rules";
@@ -232,5 +233,50 @@ describe("report", () => {
   });
   it("cuts a month into weeks from Monday", () => {
     expect(parts(rows(days("2027-01-01", 12)), "week").map((p) => [p.from, p.goals.of])).toEqual([["2026-12-28", 9], ["2027-01-04", 21], ["2027-01-11", 6]]);
+  });
+});
+
+describe("exam days", () => {
+  const t = dict("en").errors;
+  const pick = (from: unknown, to: unknown, today = "2027-03-10") => checkExam(from, to, today, t);
+  it("can be set from yesterday to the end of the year, never before the first day", () => {
+    expect(examWindow("2027-03-10")).toEqual({ min: "2027-03-09", max: "2028-01-01" });
+    expect(examWindow("2026-12-31")).toEqual({ min: "2027-01-02", max: "2028-01-01" }); // ahead of the year
+    expect(examWindow("2027-01-02")).toEqual({ min: "2027-01-02", max: "2028-01-01" });
+    expect(examWindow("2028-01-02")).toEqual({ min: "2028-01-01", max: "2028-01-01" });
+    expect(examWindow("2028-01-03")).toBeNull();
+  });
+  it("accepts one day or a stretch inside that window, and nothing else", () => {
+    expect(pick("2027-03-09", "2027-03-09")).toEqual({ from: "2027-03-09", to: "2027-03-09" });
+    expect(pick("2027-03-10", "2028-01-01")).toEqual({ from: "2027-03-10", to: "2028-01-01" });
+    expect(pick("2027-03-08", "2027-03-12")).toEqual({ error: t.examPast });
+    expect(pick("2027-03-12", "2027-03-11")).toEqual({ error: t.examOrder });
+    expect(pick("2027-03-12", "2028-01-02")).toEqual({ error: t.examLate });
+    for (const bad of ["", null, undefined, "2027-02-30", "12/03/2027", "2027-3-1", {}]) {
+      expect(pick(bad, "2027-03-12")).toEqual({ error: t.examDates });
+      expect(pick("2027-03-12", bad)).toEqual({ error: t.examDates });
+    }
+    expect(pick("2028-01-01", "2028-01-01", "2028-01-03")).toEqual({ error: t.examClosed });
+  });
+  it("reads days back as unbroken stretches, across months", () => {
+    expect(spans([])).toEqual([]);
+    expect(spans(["2027-01-30", "2027-01-31", "2027-02-01", "2027-02-03"])).toEqual([
+      { from: "2027-01-30", to: "2027-02-01", days: 3 }, { from: "2027-02-03", to: "2027-02-03", days: 1 }]);
+    expect(daysBetween("2027-01-30", "2027-02-01")).toBe(3);
+    expect(daysBetween("2027-03-13", "2027-03-15")).toBe(3); // over a clock change in the USA
+  });
+  it("are stepped over by a run of full days", () => {
+    const off = (...d: number[]) => new Set(d.map((n) => `2027-01-0${n}`));
+    const all = days("2027-01-01", 6);
+    const without = (...d: number[]) => all.filter((e) => !off(...d).has(e.day));
+    expect(streaks(without(3, 4), "2027-01-06")).toEqual({ current: 2, best: 2 }); // missed days end a run
+    expect(streaks(without(3, 4), "2027-01-06", off(3, 4))).toEqual({ current: 4, best: 4 }); // exam days do not
+    expect(streaks(all, "2027-01-06", off(3, 4))).toEqual({ current: 4, best: 4 }); // and a full entry on one adds nothing
+    expect(streaks(days("2027-01-01", 2), "2027-01-06", off(3, 4, 5, 6))).toEqual({ current: 2, best: 2 }); // still alive during exams
+    expect(streaks(days("2027-01-01", 2), "2027-01-07", off(3, 4, 5, 6))).toEqual({ current: 2, best: 2 }); // and the morning after
+    expect(streaks(days("2027-01-01", 2), "2027-01-08", off(3, 4, 5, 6))).toEqual({ current: 0, best: 2 }); // until a real day is missed
+    // A bad night on an exam day does not break the run either.
+    expect(streaks(days("2027-01-01", 5, (i) => (i === 2 ? { goals_met: 0 } : {})), "2027-01-05", off(3))).toEqual({ current: 4, best: 4 });
+    expect(streaks(days("2027-01-01", 3), "2027-01-03", off(1, 2, 3))).toEqual({ current: 0, best: 0 });
   });
 });

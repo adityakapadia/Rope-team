@@ -63,17 +63,17 @@ export function CheckIn({ day, today, nowMinutes, renderedAt, saved, goals, sand
   }, [errors, lastStep]);
   useEffect(() => {
     if (!done) return;
-    if (done.full) navigator.vibrate?.([30, 60, 80]);
+    if (done.full && !done.exam) navigator.vibrate?.([30, 60, 80]);
     const timer = setTimeout(() => { setClosed(done.at); if (then) router.push(then); }, then ? 2200 : 4000);
     return () => clearTimeout(timer);
   }, [done, then, router]);
 
   if (done && done.at !== closed) {
     return (
-      <section className={`tied toast ${done.full ? "full" : ""}`} role="status">
+      <section className={`tied toast ${done.full && !done.exam ? "full" : ""}`} role="status">
         <svg viewBox="0 0 200 120" aria-hidden="true"><path className="strand" pathLength="1" d="M-10 60 H60 C100 60 128 18 104 14 C76 10 78 104 106 104 C132 104 104 60 140 60 H210" /></svg>
-        <h2>{done.full ? t.entry.doneFull : t.entry.done}</h2>
-        <p>{done.full ? t.entry.doneFullText : t.entry.doneText(done.met, done.total)}</p>
+        <h2>{done.full && !done.exam ? t.entry.doneFull : t.entry.done}</h2>
+        <p>{done.exam ? t.exam.notCounted : done.full ? t.entry.doneFullText : t.entry.doneText(done.met, done.total)}</p>
         {!then && <Link href={`/entry?day=${day}`}>{t.ask.fix}</Link>}
       </section>
     );

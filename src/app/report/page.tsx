@@ -8,7 +8,7 @@ import { requireFilled } from "@/lib/morning";
 import { averageSleep, change, parts, periodOf, report, slots } from "@/lib/report";
 import { LATE_AFTER } from "@/lib/rules";
 import { lastShown, seasonFor } from "@/lib/season";
-import { board, groupToday, reportRows } from "@/lib/store";
+import { board, examsLeftOut, groupToday, reportRows } from "@/lib/store";
 import { nowIn } from "@/lib/time";
 
 export default async function GroupReport({ searchParams }: { searchParams: Promise<{ p?: string; back?: string }> }) {
@@ -18,7 +18,7 @@ export default async function GroupReport({ searchParams }: { searchParams: Prom
   const season = seasonFor(today), last = lastShown(season, (await groupToday()).latest);
   const period = periodOf(await searchParams, last, season);
   const start = period.before?.[0] ?? period.from;
-  const [all, people] = await Promise.all([reportRows(start, period.to), board(last, season, me.id)]);
+  const [all, people, left] = await Promise.all([reportRows(start, period.to), board(last, season, me.id), examsLeftOut(period.from, period.to)]);
   const rows = all.filter((r) => r.date >= period.from);
   const r = report(rows);
   const delta = period.before && change(r, report(all.filter((x) => x.date <= period.before![1])));
@@ -33,6 +33,7 @@ export default async function GroupReport({ searchParams }: { searchParams: Prom
       <h1 className="title">{t.nav.report}</h1>
       <Scope me={me.id} on="team" period={period} />
       <PeriodPick path="/report" period={period} />
+      {left > 0 && <p className="note">{t.exam.left(left, true)}</p>}
       {!r.filled ? <p className="note">{t.report.empty}</p> : (
         <>
           <Jump people sandhya={r.sandhyaBy.of > 0} />

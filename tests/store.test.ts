@@ -24,7 +24,7 @@ async function join(name: string, required = true) {
 describe.skipIf(!isTest)("store", () => {
   const clock = (utc: string) => { process.env.APP_NOW = utc; };
   afterEach(() => { delete process.env.APP_NOW; });
-  beforeEach(async () => { await query("TRUNCATE members, member_away, sessions, invites, entries, cheers, late_notes RESTART IDENTITY"); clock("2027-01-05T03:00:00Z"); });
+  beforeEach(async () => { await query("TRUNCATE members, member_away, sessions, invites, entries, cheers, late_notes, exam_days RESTART IDENTITY"); clock("2027-01-05T03:00:00Z"); });
 
   it("uses an invite once, and a newer one cancels it", async () => {
     const id = (await store.addMember("ram", "ram", true))!;
@@ -168,14 +168,15 @@ describe.skipIf(!isTest)("store", () => {
     await store.setCheer(b, a, "2027-01-04", true);
     await store.saveNote(a, "2027-01-06", { category: "work", words: "रिलीज़" });
     await query("INSERT INTO member_away VALUES ($1, '2027-01-02', NULL)", [b]);
-    const all = async () => Object.fromEntries(await Promise.all(["members", "member_away", "entries", "late_notes", "cheers"].map(async (t) => [t, (await query<{ r: unknown }>(`SELECT to_jsonb(x) AS r FROM ${t} x ORDER BY to_jsonb(x)::text`)).map((x) => x.r)])));
+    await store.addExam(a, "2027-01-10", "2027-01-12");
+    const all = async () => Object.fromEntries(await Promise.all(["members", "member_away", "entries", "late_notes", "cheers", "exam_days"].map(async (t) => [t, (await query<{ r: unknown }>(`SELECT to_jsonb(x) AS r FROM ${t} x ORDER BY to_jsonb(x)::text`)).map((x) => x.r)])));
     const before = await all(), file = `${tmpdir()}/backup-rope-${process.pid}.json`;
     const run = (what: string) => execFileSync("node", ["scripts/backup.mjs", what, file], { env: { ...process.env, DATABASE_URL_UNPOOLED: "" }, stdio: "pipe" }).toString();
     try {
       expect(run("backup")).toContain("entries 2");
       expect(() => run("restore")).toThrow(/खाली नहीं/);
       expect(await all()).toEqual(before);
-      await query("TRUNCATE members, member_away, sessions, invites, entries, cheers, late_notes RESTART IDENTITY");
+      await query("TRUNCATE members, member_away, sessions, invites, entries, cheers, late_notes, exam_days RESTART IDENTITY");
       run("restore");
       expect(await all()).toEqual(before);
       expect(await store.tryLogin("user-a", "password1")).toBe(a);
@@ -196,4 +197,92 @@ describe.skipIf(!isTest)("store", () => {
       SELECT $1, d, s, w, p, c, -30, 390, true, w - s FROM unnest($2::date[], $3::int[], $4::int[], $5::int[], $6::text[]) AS x(d, s, w, p, c)`, [id, ...[0, 1, 2, 3, 4].map((i) => rows.map((r) => r[i]))]);
     expect((await query<{ n: number }>("SELECT count(*)::int AS n FROM entries"))[0]!.n).toBe(rows.length);
   });
+
+  it("adds and takes back exam days, overlaps included", async () => {
+    const a = await join("a"), b = await join("b");
+    await store.addExam(a, "2027-01-06", "2027-01-10");
+    await store.addExam(a, "2027-01-09", "2027-01-12");
+    await store.addExam(b, "2027-01-06", "2027-01-06");
+    expect(await store.examDays(a)).toEqual([6, 7, 8, 9, 10, 11, 12].map((d) => `2027-01-${String(d).padStart(2, "0")}`));
+    await store.removeExam(a, "2027-01-08", "2027-01-10");
+    expect(await store.examDays(a)).toEqual(["2027-01-06", "2027-01-07", "2027-01-11", "2027-01-12"]);
+    expect([await store.isExam(a, "2027-01-07"), await store.isExam(a, "2027-01-08")]).toEqual([true, false]);
+    expect(await store.examDays(b)).toEqual(["2027-01-06"]);
+    await store.deleteBefore("2027-01-07");
+    expect(await store.examDays(a)).toEqual(["2027-01-07", "2027-01-11", "2027-01-12"]);
+    expect(await store.examDays(b)).toEqual([]);
+  });
+
+  it("leaves an exam day out of every count, whether it was filled or not", async () => {
+    clock("2027-01-06T03:00:00Z"); // the 5th is over
+    const a = await join("a"), b = await join("b");
+    for (const d of ["2027-01-02", "2027-01-03", "2027-01-04"]) { await store.saveEntry(a, d, night); await store.saveEntry(b, d, night); }
+    await store.addExam(a, "2027-01-03", "2027-01-05"); // two filled days and one empty one
+    const shares = await store.monthShares("2027-01-02", "2027-01-05");
+    expect(shares.find((s) => s.member_id === a)).toMatchObject({ met: 3, possible: 3 });
+    expect(shares.find((s) => s.member_id === b)).toMatchObject({ met: 9, possible: 12 });
+    expect((await store.reportRows("2027-01-02", "2027-01-05", a)).map((r) => r.date)).toEqual(["2027-01-02"]);
+    expect((await store.groupDays("2027-01-02", "2027-01-05")).map((d) => [d.members, d.filled, d.full])).toEqual([[2, 2, 2], [1, 1, 1], [1, 1, 1], [1, 0, 0]]);
+    const row = (await store.board("2027-01-04", season, b)).find((r) => r.id === a)!;
+    expect(row).toMatchObject({ climbed: 1, exam: true, off: 3 });
+    expect(row.entry).not.toBeNull(); // still there to read
+    expect((await store.board("2027-01-04", season, b)).find((r) => r.id === b)).toMatchObject({ climbed: 3, exam: false, off: 0 });
+    expect((await store.exportRows()).filter((e) => e.exam).map((e) => [e.username, e.day])).toEqual([["user-a", "2027-01-03"], ["user-a", "2027-01-04"]]);
+    expect([await store.examsLeftOut(season.from, "2027-01-31", a), await store.examsLeftOut(season.from, "2027-01-31")]).toEqual([3, 3]);
+    await store.removeExam(a, "2027-01-03", "2027-01-05"); // taking the days back brings everything back
+    expect((await store.monthShares("2027-01-02", "2027-01-05")).find((s) => s.member_id === a)).toMatchObject({ met: 9, possible: 12 });
+  });
+
+  it("does not count exam days still ahead as left out, and hides a late-night word for one", async () => {
+    const a = await join("a");
+    clock("2027-01-04T16:00:00Z"); // the evening of the 4th
+    await store.saveNote(a, "2027-01-05", { category: "work", words: null });
+    expect((await store.board("2027-01-04", season, a))[0]!.note).not.toBeNull();
+    await store.addExam(a, "2027-01-05", "2027-01-20");
+    expect((await store.board("2027-01-04", season, a))[0]!.note).toBeNull();
+    expect(await store.examsLeftOut("2027-01-01", "2027-01-31", a)).toBe(0);
+    expect((await store.board("2027-01-04", season, a))[0]).toMatchObject({ off: 16, exam: false });
+  });
+
+  // Random histories: with exam days, every number must be what it would be if those days had never happened.
+  it("agrees with a world where the exam days never existed, over random histories", async () => {
+    let seed = 7;
+    const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+    const int = (from: number, to: number) => from + Math.floor(rnd() * (to - from + 1));
+    const dates = Array.from({ length: 70 }, (_, i) => addDays(season.from, i)), last = dates[dates.length - 1]!;
+    for (let round = 0; round < 25; round++) {
+      await query("TRUNCATE members, member_away, sessions, invites, entries, cheers, late_notes, exam_days RESTART IDENTITY");
+      clock(`${addDays(last, int(-3, 2))}T${String(int(0, 23)).padStart(2, "0")}:30:00Z`);
+      const ids: number[] = [];
+      for (let m = 0; m < 4; m++) {
+        const id = (await query<{ id: number }>("INSERT INTO members(name, username, password_hash, joined_on, sandhya_required, tz) VALUES ($1, $1, 'x', $2, $3, $4) RETURNING id",
+          [`m${round}-${m}`, dates[int(0, 20)], rnd() < 0.7, rnd() < 0.3 ? "America/New_York" : "Asia/Kolkata"]))[0]!.id;
+        ids.push(id);
+        const share = rnd(); // some fill nearly always, some hardly ever
+        for (const day of dates) if (rnd() < share) { const sleep = int(-120, 90); await store.saveEntry(id, day, { sleep_min: sleep, wake_min: int(300, 500), sandhya_min: rnd() < 0.6 ? int(520, 700) : null, late_category: sleep > 0 ? "work" : null, late_text: null }); }
+        if (rnd() < 0.3) await query("INSERT INTO member_away VALUES ($1, $2, $3)", [id, dates[int(20, 30)], dates[int(31, 45)]]);
+      }
+      const rows = () => store.reportRows(dates[0]!, last), shares = () => store.monthShares(dates[0]!, last), group = () => store.groupDays(dates[0]!, last);
+      const [before, sharesBefore] = [await rows(), await shares()];
+      for (const id of ids) for (let k = int(0, 3); k > 0; k--) { const at = int(0, 69); await store.addExam(id, dates[at]!, addDays(dates[at]!, k === 3 ? 0 : int(0, 25))); }
+      const off = new Set((await query<{ k: string }>("SELECT member_id || ' ' || day AS k FROM exam_days")).map((x) => x.k));
+      const after = await rows();
+      expect(after).toEqual(before.filter((r) => !off.has(`${r.member_id} ${r.date}`)));
+      // The camp and the year grid are computed separately in SQL, so they are checked against the rows.
+      const sum = new Map<string, { met: number; possible: number }>();
+      for (const r of after) { const k = `${r.date.slice(0, 7)} ${r.member_id}`, s = sum.get(k) ?? { met: 0, possible: 0 }; sum.set(k, { met: s.met + (r.entry?.goals_met ?? 0), possible: s.possible + r.possible }); }
+      const got = await shares();
+      expect(new Map(got.map((s) => [`${s.month} ${s.member_id}`, { met: s.met, possible: s.possible }]))).toEqual(sum);
+      expect(got.every((s) => s.possible > 0)).toBe(true);
+      expect(got.length).toBeLessThanOrEqual(sharesBefore.length);
+      const filled = new Map<string, number>(), full = new Map<string, number>();
+      for (const r of after) if (r.entry) { filled.set(r.date, (filled.get(r.date) ?? 0) + 1); if (r.entry.goals_met === r.entry.goals_total) full.set(r.date, (full.get(r.date) ?? 0) + 1); }
+      for (const d of await group()) expect([d.day, d.filled, d.full]).toEqual([d.day, filled.get(d.day) ?? 0, full.get(d.day) ?? 0]);
+      for (const row of await store.board(dates[int(0, 69)]!, seasonFor(dates[0]!), ids[0]!)) {
+        const mine = (await store.entriesOf(row.id, dates[0]!, last)).filter((e) => !off.has(`${row.id} ${e.day}`));
+        expect(row.climbed).toBe(mine.filter((e) => e.goals_met === e.goals_total).length);
+        expect(row.off).toBe([...off].filter((k) => k.startsWith(`${row.id} `)).length);
+      }
+    }
+  }, 120_000);
 });

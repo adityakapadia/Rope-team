@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { logout, saveTargets, saveZone } from "@/app/actions";
 import { ActionForm } from "@/components/ActionForm";
 import { Shell } from "@/components/Shell";
@@ -18,6 +19,7 @@ export default async function Profile() {
         <TargetFields sleep={me.target_sleep} wake={me.target_wake} />
       </ActionForm>
       <p className="note">{t.profile.sandhya(me.sandhya_required)}</p>
+      <Link className="btn quiet wide" href="/exam">{t.exam.open}</Link>
       <ActionForm action={saveZone} submit={t.profile.zoneSave}><MyZone tz={me.tz} /></ActionForm>
       <p className="note">{t.ask.clock(t.zones[me.tz]!, now.minutes)} {t.weekday(now.today)}, {t.day(now.today)}</p>
       <h2 className="sub">{t.language}</h2>

@@ -337,3 +337,7 @@ summary { cursor: pointer; padding: 11px 0; color: var(--dawn); width: fit-conte
   .climb span { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before { animation: none !important; } .scene canvas { transition: none; } }
+
+/* Exam days: set apart from the climb, neither met nor missed. */
+.exam-tag { margin-left: 8px; padding: 0 8px; border: 1px solid var(--calm); border-radius: 99px; color: var(--calm); white-space: nowrap; }
+.exam-today { margin: 10px 0; padding: 10px 14px; border: 1px solid var(--calm); border-radius: 10px; color: var(--calm); }

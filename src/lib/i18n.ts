@@ -117,7 +117,7 @@ const hi = {
     share: "रिपोर्ट WhatsApp पर भेजें",
     shareText: (span: string, pct: number, sleep: string, best: string) => `रोप टीम, ${span}: ${pct}% लक्ष्य पूरे।${sleep && ` औसत नींद ${sleep}।`} ${best}`,
     empty: "इस अवधि की कोई एंट्री अभी नहीं है।",
-    how: "आँकड़े कैसे बनते हैं", howText: "सब कुछ सदस्यों के भरे समय से बनता है, इसलिए नींद का मतलब बिस्तर पर बिताया समय है। कम रातें हों तो वह आँकड़ा नहीं दिखता। साथ दिखने वाली दो बातों में एक दूसरे का कारण हो, यह ज़रूरी नहीं।",
+    how: "आँकड़े कैसे बनते हैं", howText: "सब कुछ सदस्यों के भरे समय से बनता है, इसलिए नींद का मतलब बिस्तर पर बिताया समय है। कम रातें हों तो वह आँकड़ा नहीं दिखता। साथ दिखने वाली दो बातों में एक दूसरे का कारण हो, यह ज़रूरी नहीं। परीक्षा के दिन किसी आँकड़े में नहीं गिने जाते।",
   },
   analysis: {
     scope: "किसका", jump: "इस पेज के हिस्से", patterns: "ढाँचे", goals: "लक्ष्य पूरे", avgSleep: "औसत नींद", sandhya: "संध्या का औसत समय",
@@ -130,6 +130,19 @@ const hi = {
     none: "एंट्री नहीं", split: (short: number, good: number, long: number) => `6 घंटे से कम: ${short}. 6 से 8 घंटे: ${good}. 8 घंटे से ज़्यादा: ${long}.`,
     peopleNote: "सबके औसत एक साथ। पूरा ब्योरा देखने के लिए नाम दबाएँ।", teamAverage: "टोली का औसत", peopleLegend: "संध्या के नीचे लाल अंक: कितनी सुबह 9 बजे तक नहीं हुई।",
     map: "किसने कब कितनी नींद ली", mapNote: "हर खाना एक सदस्य की नींद है। लाल कम, हरा 7 घंटे, बैंगनी ज़्यादा।",
+  },
+  exam: {
+    open: "परीक्षा के दिन", ask: "परीक्षा के दिन हैं? यहाँ बताएँ", tag: "परीक्षा", rest: "परीक्षा का दिन",
+    intro: "इन दिनों भरना ज़रूरी नहीं। ये दिन आपके साल से घट जाते हैं: गिनती, लगातार दिन, chart और महीने के पड़ाव में नहीं आते। टोली को आपके नाम के साथ \"परीक्षा\" दिखता है।",
+    from: "पहला दिन", to: "आख़िरी दिन", morning: "तारीख सुबह की है, जिस दिन आप उठते हैं।",
+    span: (night: string, last: string, n: number) => `${n} दिन: ${hiDay(night)} की रात से ${hiDay(last)} की सुबह तक`,
+    closed: "कल से पहले के दिन न जोड़े जा सकते हैं, न हटाए।", over: "साल पूरा हो चुका है, अब दिन नहीं जोड़े जा सकते।",
+    save: "परीक्षा के दिन सहेजें", saved: (n: number) => `${n} दिन परीक्षा के रख दिए।`, remove: "हटाएँ", removeRest: "बाकी दिन हटाएँ",
+    mine: "आपके परीक्षा के दिन", none: "अभी कोई दिन नहीं रखा है।", count: (n: number) => `${n} दिन`,
+    total: (off: number, all: number) => `${all} में से ${off} दिन परीक्षा के हैं। आपका साल ${all - off} दिन का है।`,
+    today: "आज परीक्षा का दिन है। भरना ज़रूरी नहीं।", notCounted: "परीक्षा का दिन है, इसलिए यह किसी गिनती में नहीं आएगा।",
+    header: (year: number) => `परीक्षा · आपका साल ${year} दिन का`, onExam: (n: number) => `, ${n} की परीक्षा`,
+    left: (n: number, team?: boolean) => `${team ? "सबको मिलाकर " : ""}परीक्षा के ${n} दिन इन आँकड़ों में नहीं हैं।`,
   },
   note: {
     open: "आज सोने में देर होगी", title: "आज देर क्यों होगी?", hint: "चाहें तो पहले अपने शब्द लिखें, फिर कारण दबाएँ। सुबह यही कारण भरा हुआ मिलेगा।",
@@ -169,6 +182,7 @@ const hi = {
     setupToken: "सेटअप टोकन सही नहीं है", inviteExpired: "यह लिंक अब मान्य नहीं है। एडमिन से नया लिंक माँगें।",
     lastAdmin: "कम से कम एक सक्रिय एडमिन ज़रूरी है", unknown: "यह काम पहचाना नहीं गया", zone: "सूची से एक जगह चुनें",
     confirmFirst: "पहले पुष्टि का निशान लगाएँ",
+    examDates: "दोनों तारीखें चुनें", examOrder: "आख़िरी दिन पहले दिन से पहले का नहीं हो सकता", examPast: "कल से पहले के दिन नहीं बदले जा सकते", examLate: "तारीख 1 जनवरी 2028 तक की रखें", examClosed: "साल पूरा हो चुका है",
   },
   gate: {
     username: "यूज़रनेम", password: "पासवर्ड", signIn: "अंदर आएँ", forgot: "पासवर्ड भूल गए? एडमिन से नया लिंक माँगें।",
@@ -302,7 +316,7 @@ const en: Dict = {
     share: "Share this report on WhatsApp",
     shareText: (span, pct, sleep, best) => `Rope Team, ${span}: ${pct}% of goals met.${sleep && ` Average sleep ${sleep}.`} ${best}`,
     empty: "No entries in this period yet.",
-    how: "How these numbers are made", howText: "Everything comes from the times members enter, so sleep means time in bed. A number is hidden when there are too few nights behind it. Two things seen together do not prove that one causes the other.",
+    how: "How these numbers are made", howText: "Everything comes from the times members enter, so sleep means time in bed. A number is hidden when there are too few nights behind it. Two things seen together do not prove that one causes the other. Exam days are left out of every number.",
   },
   analysis: {
     scope: "Whose numbers", jump: "Parts of this page", patterns: "Patterns", goals: "Goals met", avgSleep: "average sleep", sandhya: "Average Sandhya",
@@ -315,6 +329,19 @@ const en: Dict = {
     none: "no entry", split: (short, good, long) => `Under 6 hours: ${short}. 6 to 8 hours: ${good}. Over 8 hours: ${long}.`,
     peopleNote: "Everyone's averages side by side. Tap a name for all the details.", teamAverage: "Team average", peopleLegend: "Red number under Sandhya: mornings without it by 9:00.",
     map: "Who slept how much, and when", mapNote: "Each box is one member's sleep. Red is short, green is 7 hours, violet is long.",
+  },
+  exam: {
+    open: "Exam days", ask: "Exams? Set those days aside here", tag: "Exam", rest: "Exam day",
+    intro: "Nothing needs filling on these days. They are taken out of your year: no count, run of days, chart or monthly camp includes them. The team sees \"Exam\" beside your name.",
+    from: "First day", to: "Last day", morning: "A date means the morning you wake up.",
+    span: (night, last, n) => `${plural(n, "day")}: from the night of ${enDay(night)} to the morning of ${enDay(last)}`,
+    closed: "Days before yesterday cannot be added or taken back.", over: "The year is over, so no more days can be set aside.",
+    save: "Save exam days", saved: (n) => `${plural(n, "day")} set aside for exams.`, remove: "Take back", removeRest: "Take back the remaining days",
+    mine: "Your exam days", none: "No days set aside yet.", count: (n) => plural(n, "day"),
+    total: (off, all) => `${off} of ${all} days are exam days. Your year has ${all - off} days.`,
+    today: "Today is an exam day. Nothing needs filling.", notCounted: "This is an exam day, so it will not be counted.",
+    header: (year) => `Exam · your year has ${year} days`, onExam: (n) => `, ${n} on exam`,
+    left: (n, team) => `${plural(n, "exam day is", "exam days are")} not in these numbers${team ? ", all members together" : ""}.`,
   },
   note: {
     open: "I will sleep late tonight", title: "Why late tonight?", hint: "Add your own words first if you like, then tap a reason. It will be filled in for you in the morning.",
@@ -354,6 +381,7 @@ const en: Dict = {
     setupToken: "The setup token is not right", inviteExpired: "This link no longer works. Ask the admin for a new one.",
     lastAdmin: "At least one active admin is needed", unknown: "This action was not recognised", zone: "Choose a place from the list",
     confirmFirst: "Tick the box to confirm first",
+    examDates: "Choose both dates", examOrder: "The last day cannot be before the first", examPast: "Days before yesterday cannot be changed", examLate: "Keep the dates up to 1 January 2028", examClosed: "The year is over",
   },
   gate: {
     username: "Username", password: "Password", signIn: "Sign in", forgot: "Forgot your password? Ask the admin for a new link.",

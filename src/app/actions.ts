@@ -4,6 +4,7 @@ import { cookies, headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { endSession, requireAdmin, requireMember, startSession } from "@/lib/auth";
+import { checkExam, daysBetween, examWindow } from "@/lib/exam";
 import { checkEntry, checkReason, checkTargets, isFull, noteDay, type Errors } from "@/lib/rules";
 import { LANG_COOKIE, asLang, type Dict, type Lang } from "@/lib/i18n";
 import { getT } from "@/lib/lang";
@@ -13,7 +14,7 @@ import * as store from "@/lib/store";
 import { asZone, isDay, minutesBetween, nowIn } from "@/lib/time";
 
 export type FormState = { error?: string; done?: string } | null;
-export type EntryState = { errors: Errors } | { saved: { full: boolean; met: number; total: number; at: number } } | null;
+export type EntryState = { errors: Errors } | { saved: { full: boolean; met: number; total: number; exam: boolean; at: number } } | null;
 export type LinkState = { error?: string; done?: string; link?: string; name?: string } | null;
 
 const text = (f: FormData, k: string) => { const v = f.get(k); return typeof v === "string" ? v.trim() : ""; };
@@ -95,7 +96,28 @@ export async function saveEntry(_: EntryState, f: FormData): Promise<EntryState>
   if ("errors" in checked) return checked;
   const saved = await store.saveEntry(me.id, day, checked.values, minutesBetween(day, checked.values.sleep_min, checked.values.wake_min, me.tz));
   revalidatePath("/", "layout");
-  return { saved: { full: isFull(saved), met: saved.goals_met, total: saved.goals_total, at: Date.now() } };
+  return { saved: { full: isFull(saved), met: saved.goals_met, total: saved.goals_total, exam: await store.isExam(me.id, day), at: Date.now() } };
+}
+
+export async function saveExam(_: FormState, f: FormData): Promise<FormState> {
+  const me = await requireMember();
+  const t = await getT();
+  const picked = checkExam(f.get("from"), f.get("to"), nowIn(me.tz).today, t.errors);
+  if ("error" in picked) return picked;
+  await store.addExam(me.id, picked.from, picked.to);
+  revalidatePath("/", "layout");
+  return { done: t.exam.saved(daysBetween(picked.from, picked.to)) };
+}
+
+/** Takes back a stretch of exam days, as far back as is still open. */
+export async function removeExam(_: FormState, f: FormData): Promise<FormState> {
+  const me = await requireMember();
+  const t = await getT();
+  const open = examWindow(nowIn(me.tz).today), from = text(f, "from"), to = text(f, "to");
+  if (!open || !isDay(from) || !isDay(to) || to < open.min) return { error: t.errors.examPast };
+  await store.removeExam(me.id, from < open.min ? open.min : from, to);
+  revalidatePath("/", "layout");
+  return null;
 }
 
 /** Word to the team that tonight will be late. No reason takes it back. */

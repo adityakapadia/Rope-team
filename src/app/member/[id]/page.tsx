@@ -13,7 +13,7 @@ import { requireFilled } from "@/lib/morning";
 import { averageSleep, byNine, change, parts, periodOf, report, sandhyaDue, slots } from "@/lib/report";
 import { isFull } from "@/lib/rules";
 import { latestDay, monthsOf, seasonFor } from "@/lib/season";
-import { entriesOf, reportRows } from "@/lib/store";
+import { entriesOf, examDays, examsLeftOut, reportRows } from "@/lib/store";
 import { sleepColor } from "@/lib/sleep";
 import { nowIn } from "@/lib/time";
 
@@ -28,13 +28,14 @@ export default async function MemberPage({ params, searchParams }: { params: Pro
   const { today } = nowIn(who.tz); // their own calendar
   const season = seasonFor(today), last = latestDay(today);
   const period = periodOf(await searchParams, last, season);
-  const [all, filled, team] = await Promise.all([reportRows(season.from, season.to, id), entriesOf(id, season.from, season.to), reportRows(period.from, period.to)]);
+  const [all, saved, team, exams, left] = await Promise.all([reportRows(season.from, season.to, id), entriesOf(id, season.from, season.to), reportRows(period.from, period.to), examDays(id), examsLeftOut(period.from, period.to, id)]);
+  const off = new Set(exams), filled = saved.filter((e) => !off.has(e.day));
   const within = (from: string, to: string) => all.filter((r) => r.date >= from && r.date <= to);
   const rows = within(period.from, period.to);
   const r = report(rows), delta = period.before && change(r, report(within(...period.before)));
   const entries = rows.flatMap((x) => (x.entry ? [x.entry] : []));
   const due = new Set(sandhyaDue(rows).map((e) => e.day));
-  const run = streaks(filled, last);
+  const run = streaks(filled, last, off);
   const prays = entries.some((e) => e.sandhya_required); // no Sandhya column for someone never asked
   const byMonth = period.kind === "year";
   const days = Math.round((Date.parse(period.to) - Date.parse(period.from)) / 86_400_000) + 1;
@@ -46,6 +47,7 @@ export default async function MemberPage({ params, searchParams }: { params: Pro
       <Scope me={me.id} on={id === me.id ? "me" : "other"} period={period} />
       <PeriodPick path={`/member/${id}`} period={period} />
       <p className="run"><b>{run.current}</b> {t.me.run(run.current)} <small>{t.me.best(run.best)}{who.tz !== me.tz && ` · ${t.zones[who.tz]}`}</small></p>
+      {left > 0 && <p className="note">{t.exam.left(left)}</p>}
       {!r.filled ? <p className="note">{t.report.empty}</p> : (
         <>
           <Jump sandhya={r.sandhyaBy.of > 0} />

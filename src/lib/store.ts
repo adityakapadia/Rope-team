@@ -11,24 +11,29 @@ const ENTRY = `e.day::text AS day, e.sleep_min, e.wake_min, e.sandhya_min, e.lat
 const TODAY = (param: string) => `(${param}::timestamptz AT TIME ZONE m.tz)::date`;
 const moment = () => currentTime().toISOString();
 
-export type BoardRow = { id: number; name: string; climbed: number; tz: string; cheers: number; cheered: boolean; entry: Entry | null; note: LateNote | null };
+// Member `id` has set day `day` aside for exams.
+const EXAM = (id: string, day: string) => `EXISTS (SELECT 1 FROM exam_days x_ WHERE x_.member_id = ${id} AND x_.day = ${day})`;
 
-/** Everyone who has joined, with their entry for `day`, full days so far in the season, and word of a late night: the one before `day`, or the one now coming. */
+export type BoardRow = { id: number; name: string; climbed: number; tz: string; exam: boolean; off: number; cheers: number; cheered: boolean; entry: Entry | null; note: LateNote | null };
+
+/** Everyone who has joined, with their entry for `day`, full days so far in the season, their exam days, and word of a late night: the one before `day`, or the one now coming. */
 export async function board(day: string, season: Season, viewer: number): Promise<BoardRow[]> {
   const rows = await query<Entry & Omit<BoardRow, "entry" | "note"> & { notes: (LateNote & { day: string })[] | null }>(
     `SELECT m.id, m.name, m.tz, ${ENTRY},
-       (SELECT json_agg(json_build_object('day', n.day::text, 'category', n.category, 'words', n.words)) FROM late_notes n WHERE n.member_id = m.id AND n.day BETWEEN $1 AND $1::date + 1) AS notes,
-       (SELECT count(*)::int FROM entries x WHERE x.member_id = m.id AND x.goals_met = x.goals_total AND x.day BETWEEN $2 AND $3) AS climbed,
+       (SELECT json_agg(json_build_object('day', n.day::text, 'category', n.category, 'words', n.words)) FROM late_notes n WHERE n.member_id = m.id AND n.day BETWEEN $1 AND $1::date + 1 AND NOT ${EXAM("m.id", "n.day")}) AS notes,
+       (SELECT count(*)::int FROM entries x WHERE x.member_id = m.id AND x.goals_met = x.goals_total AND x.day BETWEEN $2 AND $3 AND NOT ${EXAM("m.id", "x.day")}) AS climbed,
+       ${EXAM("m.id", "$1")} AS exam,
+       (SELECT count(*)::int FROM exam_days o WHERE o.member_id = m.id AND o.day BETWEEN $2 AND $3) AS off,
        (SELECT count(*)::int FROM cheers c WHERE c.to_id = m.id AND c.day = $1) AS cheers,
        EXISTS (SELECT 1 FROM cheers c WHERE c.to_id = m.id AND c.day = $1 AND c.from_id = $4) AS cheered
      FROM members m LEFT JOIN entries e ON e.member_id = m.id AND e.day = $1
      WHERE m.active AND m.password_hash IS NOT NULL AND (m.joined_on <= $1 OR e.day IS NOT NULL) ORDER BY m.id`, [day, season.from, season.to, viewer]);
   const next = addDays(day, 1);
-  return rows.map(({ id, name, tz, climbed, cheers, cheered, notes, ...e }) => {
+  return rows.map(({ id, name, tz, climbed, exam, off, cheers, cheered, notes, ...e }) => {
     const { today, minutes } = nowIn(tz);
     const coming = today < next || (today === next && minutes < ASK_FROM); // that night is not over where they live
     const note = notes?.find((n) => (n.day === next ? coming : !e.day)) ?? null;
-    return { id, name, tz, climbed, cheers, cheered, entry: e.day ? e : null, note: note && { category: note.category, words: note.words } };
+    return { id, name, tz, climbed, exam, off, cheers, cheered, entry: e.day ? e : null, note: note && { category: note.category, words: note.words } };
   });
 }
 
@@ -43,6 +48,24 @@ export const saveNote = (memberId: number, day: string, n: LateNote) => query(
   `INSERT INTO late_notes(member_id, day, category, words) VALUES ($1, $2, $3, $4)
    ON CONFLICT (member_id, day) DO UPDATE SET category = excluded.category, words = excluded.words`, [memberId, day, n.category, n.words]);
 export const removeNote = (memberId: number, day: string) => query("DELETE FROM late_notes WHERE member_id = $1 AND day = $2", [memberId, day]);
+
+export const examDays = async (memberId: number) =>
+  (await query<{ day: string }>("SELECT day::text AS day FROM exam_days WHERE member_id = $1 ORDER BY exam_days.day", [memberId])).map((x) => x.day);
+export const isExam = async (memberId: number, day: string) =>
+  (await query("SELECT 1 FROM exam_days WHERE member_id = $1 AND day = $2", [memberId, day])).length > 0;
+/** Both ends included. Days already marked stay as they are. */
+export const addExam = (memberId: number, from: string, to: string) => query(
+  `INSERT INTO exam_days(member_id, day) SELECT $1, d::date FROM generate_series($2::date, $3::date, interval '1 day') d
+   ON CONFLICT DO NOTHING`, [memberId, from, to]);
+export const removeExam = (memberId: number, from: string, to: string) =>
+  query("DELETE FROM exam_days WHERE member_id = $1 AND day BETWEEN $2 AND $3", [memberId, from, to]);
+
+/** Exam days left out of a period's numbers, up to each member's own today: one member's, or everyone's added up. */
+export async function examsLeftOut(from: string, to: string, memberId: number | null = null): Promise<number> {
+  return (await query<{ n: number }>(
+    `SELECT count(*)::int AS n FROM exam_days a JOIN members m ON m.id = a.member_id AND m.joined_on <= a.day
+     WHERE a.day BETWEEN $1 AND $2 AND a.day <= ${TODAY("$3")} AND ($4::int IS NULL OR m.id = $4)`, [from, to, moment(), memberId]))[0]!.n;
+}
 
 /** Targets stay as they were on the first save of that day; the admin's Sandhya setting follows the latest save. */
 export async function saveEntry(memberId: number, day: string, v: EntryValues, slept = v.wake_min - v.sleep_min): Promise<Entry> {
@@ -188,12 +211,13 @@ export async function countBefore(day: string): Promise<number> {
   return (await query<{ n: number }>("SELECT count(*)::int AS n FROM entries WHERE day < $1", [day]))[0]!.n;
 }
 export async function deleteBefore(day: string) {
+  await query("DELETE FROM exam_days WHERE day < $1", [day]);
   await query("DELETE FROM late_notes WHERE day < $1", [day]);
   await query("DELETE FROM entries WHERE day < $1", [day]);
 }
 
-export const exportRows = () => query<Entry & { name: string; username: string; told: boolean }>(
-  `SELECT m.name, m.username, ${ENTRY}, n.day IS NOT NULL AS told
+export const exportRows = () => query<Entry & { name: string; username: string; told: boolean; exam: boolean }>(
+  `SELECT m.name, m.username, ${ENTRY}, n.day IS NOT NULL AS told, ${EXAM("e.member_id", "e.day")} AS exam
    FROM entries e JOIN members m ON m.id = e.member_id LEFT JOIN late_notes n ON n.member_id = e.member_id AND n.day = e.day ORDER BY e.day, m.id`);
 
 /** Adds the Sandhya time to an entry that has none yet. */
@@ -211,8 +235,9 @@ export async function setCheer(from: number, to: number, day: string, on: boolea
      ON CONFLICT DO NOTHING`, [from, to, day]);
 }
 
-// Member m was part of the group on day d.
-const ON_ROPE = `m.joined_on <= d AND NOT EXISTS (
+// Day d exists for member m: they had joined, were not deactivated, and had not set it aside for exams.
+// Every count over days goes through this, so an exam day is left out of all of them alike.
+const ON_ROPE = `m.joined_on <= d AND NOT ${EXAM("m.id", "d::date")} AND NOT EXISTS (
      SELECT 1 FROM member_away a WHERE a.member_id = m.id AND d >= a.from_day AND (a.to_day IS NULL OR d < a.to_day))`;
 
 export type GroupDay = { day: string; members: number; filled: number; full: number };

@@ -6,7 +6,7 @@
 import { readFile, writeFile } from "node:fs/promises";
 import pg from "pg";
 
-const TABLES = ["members", "member_away", "entries", "late_notes", "cheers"]; // parents before children
+const TABLES = ["members", "member_away", "entries", "late_notes", "cheers", "exam_days"]; // parents before children
 const url = process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL;
 if (!url) { console.error("DATABASE_URL नहीं मिला."); process.exit(1); }
 const [what, file] = process.argv.slice(2);
