@@ -13,7 +13,7 @@ import { camps } from "@/lib/insights";
 import { getT } from "@/lib/lang";
 import { mustFill } from "@/lib/morning";
 import { isFull, noteDay } from "@/lib/rules";
-import { SEASON_DAYS, SEASON_START, dayNumber, editableDays, lastShown, latestDay, openFrom, seasonFor } from "@/lib/season";
+import { SEASON_DAYS, SEASON_START, campEnd, campMonth, dayNumber, editableDays, inSeason, lastShown, latestDay, openFrom, seasonFor } from "@/lib/season";
 import { board, entriesOf, groupToday, monthShares, noteOf } from "@/lib/store";
 import { INDIA, addDays, isDay, nowIn } from "@/lib/time";
 
@@ -27,16 +27,17 @@ export default async function Board({ searchParams }: { searchParams: Promise<{ 
   const until = lastShown(season, latest); // someone further east may already be in tomorrow
   const day = !asking && isDay(asked) && asked >= season.from && asked <= until ? asked : last;
   // The running month's camp, and until the 7th the one just decided.
-  const month = last.slice(0, 7), monthBefore = addDays(`${month}-01`, -1);
+  const month = campMonth(last), monthBefore = addDays(`${month}-01`, -1);
   const from = monthBefore >= season.from ? `${monthBefore.slice(0, 7)}-01` : season.from;
   const canMiss = day === last && me.joined_on <= before && editableDays(today).includes(before);
   // In the evening a member can say that tonight will be late; in the morning that reason is already filled in.
-  const tonight = noteDay({ today, minutes }, me.target_sleep), noteFor = asking ? today : tonight && tonight <= seasonFor(tonight).to ? tonight : null;
+  const tonight = noteDay({ today, minutes }, me.target_sleep), noteFor = asking ? today : tonight && inSeason(tonight) ? tonight : null;
   const [rows, shares, yesterday, note] = await Promise.all([board(day, season, me.id), monthShares(from, until), canMiss ? entriesOf(me.id, before, before) : null, noteFor ? noteOf(me.id, noteFor) : null]);
   const byMonth = camps(shares);
   const camp = byMonth.get(month);
   const decided = today > season.to ? season.to : Number(last.slice(8)) <= 7 ? monthBefore : "";
-  const won = decided && openFrom(earliest) > decided && byMonth.get(decided.slice(0, 7))?.reached;
+  const wonMonth = decided && campMonth(decided);
+  const won = wonMonth && openFrom(earliest) > campEnd(wonMonth) && byMonth.get(wonMonth)?.reached;
   rows.sort((a, b) => Number(b.id === me.id) - Number(a.id === me.id)); // yourself first, then joining order
   const filled = rows.filter((r) => r.entry).length;
   const begun = rows.filter((r) => r.entry || nowIn(r.tz).today >= day).length; // not yet asked: those whose day has not begun
@@ -51,7 +52,7 @@ export default async function Board({ searchParams }: { searchParams: Promise<{ 
         <Summit progress={average / SEASON_DAYS} minutes={minutes} lights={rows.map((r) => !!r.entry)} />
         <LangToggle />
         <div className="hero-text">
-          <p>{asking ? `${t.weekday(today)}, ${t.day(today)}` : season.trial ? t.board.trial(SEASON_START) : t.board.dayOf(dayNumber(last), SEASON_DAYS)}</p>
+          <p>{asking ? `${t.weekday(today)}, ${t.day(today)}` : season.waiting ? t.board.starts(SEASON_START) : t.board.dayOf(dayNumber(last), SEASON_DAYS)}</p>
           <h1>{asking ? t.ask.hello(me.name, minutes) : t.motto}</h1>
         </div>
         {!asking && <p className="climb"><b>{average.toFixed(1)}</b> {t.board.climbed} <span>{t.board.average}</span><small>{t.board.lights}</small></p>}
@@ -62,14 +63,16 @@ export default async function Board({ searchParams }: { searchParams: Promise<{ 
       {asking && me.tz !== INDIA && <p className="legend">{t.ask.clock(t.zones[me.tz]!, minutes)} <Link href="/profile">{t.board.change}</Link></p>}
 
       {!asking && <>
-        {won && <Link className="won-note" href="/year"><b>{t.board.wonTitle(decided)}</b> {t.board.wonText}</Link>}
+        {won && <Link className="won-note" href="/year"><b>{t.board.wonTitle(wonMonth)}</b> {t.board.wonText}</Link>}
 
-        <div className="daybar">
+        {season.waiting && <p className="note">{t.board.startNote(addDays(SEASON_START, -1), SEASON_START)}</p>}
+
+        {!season.waiting && <div className="daybar">
           {day > season.from ? <Link href={`/?day=${addDays(day, -1)}`} aria-label={t.prevDay}>‹</Link> : <i />}
           <h2>{day === today ? t.today : t.weekday(day)}, {t.day(day)}</h2>
           {day < until ? <Link href={`/?day=${addDays(day, 1)}`} aria-label={t.nextDay}>›</Link> : <i />}
-        </div>
-        <p className="count"><b>{filled}</b>{t.board.filled(begun)}<b>{full}</b>{t.board.full}{begun < rows.length && t.board.notBegun(rows.length - begun)}</p>
+        </div>}
+        {!season.waiting && <p className="count"><b>{filled}</b>{t.board.filled(begun)}<b>{full}</b>{t.board.full}{begun < rows.length && t.board.notBegun(rows.length - begun)}</p>}
 
         {day === last && noteFor && <LateNote key={noteFor} day={noteFor} note={note} />}
         {open && !mine && <Link className="btn wide" href="/entry">{t.board.fill}</Link>}
@@ -95,7 +98,7 @@ export default async function Board({ searchParams }: { searchParams: Promise<{ 
                       </span>
                       {e.late_category && <span className="reason">{t.board.lateReason}: {t.reasons[e.late_category]}{e.late_text && `, ${e.late_text}`}</span>}
                     </>
-                  ) : <span className="waiting">{there.today < day ? t.board.there(there.today, there.minutes) : there.today === day ? t.board.notYet : t.board.notFilled}</span>}
+                  ) : <span className="waiting">{season.waiting ? t.board.soon(SEASON_START) : there.today < day ? t.board.there(there.today, there.minutes) : there.today === day ? t.board.notYet : t.board.notFilled}</span>}
                 </Link>
                 {e && id !== me.id && <Cheer to={id} name={name} day={day} count={cheers} mine={cheered} />}
                 {e && id === me.id && editableDays(today).includes(day) && <Link className="cheer" href={`/entry?day=${day}`}>{t.board.change}</Link>}
@@ -105,8 +108,8 @@ export default async function Board({ searchParams }: { searchParams: Promise<{ 
             );
           })}
         </ol>
-        <a className="btn quiet wide" target="_blank" rel="noreferrer" href={`https://wa.me/?text=${encodeURIComponent(t.board.share(day, begun, filled, full))}`}>{day === today ? t.board.shareToday : t.board.shareDay}</a>
-        {camp && <section className="camp"><h2 className="sub">{season.trial ? t.board.trialCamp : t.board.camp(month)}</h2><CampBar camp={camp} /></section>}
+        {!season.waiting && <a className="btn quiet wide" target="_blank" rel="noreferrer" href={`https://wa.me/?text=${encodeURIComponent(t.board.share(day, begun, filled, full))}`}>{day === today ? t.board.shareToday : t.board.shareDay}</a>}
+        {camp && <section className="camp"><h2 className="sub">{t.board.camp(month)}</h2><CampBar camp={camp} /></section>}
         <p className="legend">{t.board.legend}{rows.some((r) => r.note) && ` ${t.note.legend}`}</p>
       </>}
     </Shell>

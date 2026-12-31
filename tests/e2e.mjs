@@ -1,5 +1,5 @@
 // Whole journey in a real browser. Needs the app running with a fresh database:
-//   APP_NOW=2026-12-31T02:00:00Z SETUP_TOKEN=... npx next start -p 3200
+//   APP_NOW=2027-01-14T02:00:00Z SETUP_TOKEN=... npx next start -p 3200
 //   BASE=http://localhost:3200 SETUP_TOKEN=... CHROME=/usr/bin/google-chrome node tests/e2e.mjs
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
@@ -82,9 +82,9 @@ await member.reload(); assert.match(await text(member), /1 teammate says well do
 // in New York it is still the evening before: the board shows that day, and that day is what is asked
 const far = await phone();
 await far.goto(farLink); await far.fill("[name=password]", "raat-ka-khana"); await far.fill("[name=password2]", "raat-ka-khana"); await btn(far, "Join the rope").click(); await far.waitForURL(`${S}/`);
-await time(far, "11:15 PM"); await time(far, "7:30 AM"); await btn(far, "Not yet").click(); await far.getByRole("heading", { name: "Today, 30 December" }).waitFor();
+await time(far, "11:15 PM"); await time(far, "7:30 AM"); await btn(far, "Not yet").click(); await far.getByRole("heading", { name: "Today, 13 January" }).waitFor();
 await btn(far, "Sandhya done just now").click(); await btn(far, "Sandhya done just now").waitFor({ state: "detached" });
-await far.getByRole("link", { name: "Next day" }).click(); await far.getByRole("heading", { name: "Thursday, 31 December" }).waitFor();
+await far.getByRole("link", { name: "Next day" }).click(); await far.getByRole("heading", { name: "Thursday, 14 January" }).waitFor();
 assert.match(await text(far), /2 of 2 filled in/);
 // 9 PM there: word of a late night, seen by the team at once
 assert.equal(await btn(member, "I will sleep late tonight").count(), 0, "not in the morning");
@@ -94,19 +94,19 @@ await far.getByLabel("Reason in your own words").fill("Flight lands at 1"); awai
 await admin.reload(); assert.match(await text(admin), /Late night: Travel, Flight lands at 1/); assert.match(await text(admin), /It is still Wednesday, 9:00 PM there/);
 
 // a lost connection keeps the form; a form from an earlier day is refused
-await member.getByRole("link", { name: "Change", exact: true }).click(); await member.waitForURL("**/entry?day=2026-12-31"); await member.locator("[name=wake]").waitFor();
+await member.getByRole("link", { name: "Change", exact: true }).click(); await member.waitForURL("**/entry?day=2027-01-14"); await member.locator("[name=wake]").waitFor();
 assert.equal(await member.getByText("When was Sandhya?").count(), 0);
 await member.context().setOffline(true);
 await member.fill("[name=wake]", "06:25"); await btn(member, "Save changes").click(); await member.getByText("Could not connect").waitFor();
 assert.equal(await member.inputValue("[name=wake]"), "06:25");
 await member.context().setOffline(false);
-await member.evaluate(() => { document.querySelector("[name=today]").value = "2026-12-30"; });
+await member.evaluate(() => { document.querySelector("[name=today]").value = "2027-01-13"; });
 await btn(member, "Save changes").click(); await member.getByText("The date changed").waitFor();
 
 // yesterday can be filled, older days cannot
-await member.goto(`${S}/entry?day=2026-12-30`); assert.match(await text(member), /Yesterday 30 December/); await asks(member, "When did you fall asleep");
+await member.goto(`${S}/entry?day=2027-01-13`); assert.match(await text(member), /Yesterday 13 January/); await asks(member, "When did you fall asleep");
 await time(member, "11:15 PM"); await time(member, "7:30 AM"); await member.waitForURL(`${S}/`);
-await member.goto(`${S}/entry?day=2026-12-20`); assert.equal(await member.inputValue("[name=day]"), "2026-12-31");
+await member.goto(`${S}/entry?day=2027-01-05`); assert.equal(await member.inputValue("[name=day]"), "2027-01-14");
 
 // reports
 await admin.goto(`${S}/report?p=week`); assert.match(await text(admin), /Every member[\s\S]*Team average/);
@@ -115,7 +115,7 @@ await admin.locator(".scope").getByRole("link", { name: "Team" }).click(); await
 await admin.locator(".everyone").getByRole("link", { name: "अदिति" }).click(); await admin.waitForURL("**/member/2?p=week"); assert.match(await text(admin), /Asleep on time/); assert.doesNotMatch(await text(admin), /Sandhya/);
 
 // deactivating signs the member out at once
-const csv = await (await admin.request.get(`${S}/admin/export`)).text(); assert.match(csv, /"2026-12-31","अदिति","aditi","00:15","06:20","365","","Private",""/);
+const csv = await (await admin.request.get(`${S}/admin/export`)).text(); assert.match(csv, /"2027-01-14","अदिति","aditi","00:15","06:20","365","","Private",""/);
 await admin.goto(`${S}/admin`);
 const row = admin.locator(".people li", { hasText: "अदिति" });
 await row.getByText("Change", { exact: true }).click();

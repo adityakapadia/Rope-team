@@ -7,7 +7,7 @@ import { endSession, requireAdmin, requireMember, startSession } from "@/lib/aut
 import { checkEntry, checkReason, checkTargets, isFull, noteDay, type Errors } from "@/lib/rules";
 import { LANG_COOKIE, asLang, type Dict, type Lang } from "@/lib/i18n";
 import { getT } from "@/lib/lang";
-import { SEASON_START, editableDays, seasonFor } from "@/lib/season";
+import { SEASON_START, editableDays, inSeason, seasonFor } from "@/lib/season";
 import { sameSecret } from "@/lib/secrets";
 import * as store from "@/lib/store";
 import { asZone, isDay, minutesBetween, nowIn } from "@/lib/time";
@@ -103,7 +103,7 @@ export async function saveLateNote(_: FormState, f: FormData): Promise<FormState
   const me = await requireMember();
   const t = await getT();
   const now = nowIn(me.tz), day = noteDay(now, me.target_sleep);
-  if (!day || day !== text(f, "day")) return { error: t.errors.noteClosed };
+  if (!day || !inSeason(day) || day !== text(f, "day")) return { error: t.errors.noteClosed };
   if (!text(f, "reason")) await store.removeNote(me.id, day);
   else {
     const note = checkReason(text(f, "reason"), text(f, "reasonText"), t.errors);
@@ -196,9 +196,8 @@ export async function memberAction(_: LinkState, f: FormData): Promise<LinkState
 }
 
 export async function deleteTrial(_: FormState, f: FormData): Promise<FormState> {
-  const me = await requireAdmin();
+  await requireAdmin();
   const t = await getT();
-  if (nowIn(me.tz).today < SEASON_START) return { error: t.errors.trialEarly };
   if (f.get("sure") !== "on") return { error: t.errors.confirmFirst };
   await store.deleteBefore(SEASON_START);
   revalidatePath("/admin");

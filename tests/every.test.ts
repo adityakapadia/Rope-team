@@ -127,8 +127,8 @@ describe("every day of the year", () => {
       const months = monthsOf(season);
       expect(months.length).toBeGreaterThan(0);
       for (const m of months) expect(monthEnd(m) >= m).toBe(true);
-      expect(lastShown(season, d) <= season.to || season.trial).toBe(true);
-      if (d >= SEASON_START && d <= "2027-12-31") expect(dayNumber(d)).toBe(Math.round((Date.parse(d) - Date.parse(SEASON_START)) / 864e5) + 1);
+      expect(lastShown(season, d) >= season.from && lastShown(season, d) <= season.to).toBe(true);
+      if (d >= SEASON_START && d <= "2028-01-01") expect(dayNumber(d)).toBe(Math.round((Date.parse(d) - Date.parse(SEASON_START)) / 864e5) + 1);
     }
   });
 

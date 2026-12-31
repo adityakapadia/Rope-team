@@ -6,8 +6,8 @@ import pg from "pg";
 const url = new URL(process.env.DATABASE_URL);
 if (!["localhost", "127.0.0.1"].includes(url.hostname)) throw new Error("सिर्फ़ local database पर चलता है");
 const last = process.argv[2] ?? "2027-03-04";
-// Before the year starts, the sample shows the trial days instead.
-const first = last < "2027-01-01" ? "2026-12-28" : "2027-01-01";
+// Before the year starts, the sample has a few old entries that the app must not show.
+const first = last < "2027-01-02" ? "2026-12-28" : "2027-01-02";
 const db = new pg.Client({ connectionString: url.href });
 await db.connect();
 if ((await db.query("SELECT 1 FROM members LIMIT 1")).rowCount) throw new Error("database खाली नहीं है");

@@ -3,9 +3,9 @@ import { CheckIn } from "@/components/CheckIn";
 import { Shell } from "@/components/Shell";
 import { requireMember } from "@/lib/auth";
 import { getT } from "@/lib/lang";
-import { editableDays } from "@/lib/season";
+import { SEASON_START, editableDays, seasonFor } from "@/lib/season";
 import { entriesOf, noteOf } from "@/lib/store";
-import { nowIn } from "@/lib/time";
+import { addDays, nowIn } from "@/lib/time";
 import { EntryForm } from "./EntryForm";
 
 /** Yesterday's missing entry, or a change to one already saved. Today's first entry is asked on the board itself. */
@@ -14,6 +14,7 @@ export default async function EntryPage({ searchParams }: { searchParams: Promis
   const t = await getT();
   const { today, minutes } = nowIn(me.tz);
   const days = editableDays(today);
+  if (seasonFor(today).waiting) return <Shell me={me}><h1 className="title">{t.entry.soonTitle}</h1><p className="note">{t.board.startNote(addDays(SEASON_START, -1), SEASON_START)}</p></Shell>;
   if (!days.length) return <Shell me={me}><h1 className="title">{t.entry.overTitle}</h1><p className="note">{t.entry.over}</p></Shell>;
   const asked = (await searchParams).day;
   const day = asked && days.includes(asked) ? asked : days[0]!;

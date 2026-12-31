@@ -66,17 +66,28 @@ describe.skipIf(!isTest)("store", () => {
     expect(await store.addSandhya(b, "2027-01-05", 390)).toBe(false);
   });
 
-  it("shows the season without trial days", async () => {
+  it("shows nothing from before 2 January, and can remove it for good", async () => {
     const a = await join("a"), b = await join("b");
-    await store.saveEntry(a, "2026-12-31", night);
     await store.saveEntry(a, "2027-01-01", night);
-    await store.setCheer(b, a, "2027-01-01", true);
-    await store.setCheer(b, a, "2027-01-01", true);
-    const rows = await store.board("2027-01-01", season, b);
+    await store.saveEntry(a, "2027-01-02", night);
+    await store.setCheer(b, a, "2027-01-02", true);
+    await store.setCheer(b, a, "2027-01-02", true);
+    const rows = await store.board("2027-01-02", season, b);
     expect(rows).toMatchObject([{ climbed: 1, cheers: 1, cheered: true }, { climbed: 0, entry: null }]);
-    await store.deleteBefore("2027-01-01");
-    expect(await store.countBefore("2027-01-01")).toBe(0);
-    expect((await store.entriesOf(a, "2026-01-01", "2027-12-31")).map((e) => e.day)).toEqual(["2027-01-01"]);
+    expect((await store.entriesOf(a, season.from, season.to)).map((e) => e.day)).toEqual(["2027-01-02"]);
+    expect((await store.reportRows(season.from, "2027-01-04", a)).map((r) => [r.date, !!r.entry])).toEqual([["2027-01-02", true], ["2027-01-03", false], ["2027-01-04", false]]);
+    expect(await store.countBefore(season.from)).toBe(1);
+    await store.deleteBefore(season.from);
+    expect(await store.countBefore(season.from)).toBe(0);
+    expect((await store.entriesOf(a, "2026-01-01", "2028-12-31")).map((e) => e.day)).toEqual(["2027-01-02"]);
+  });
+
+  it("counts 1 January 2028 in December's camp", async () => {
+    const a = await join("a");
+    clock("2028-01-03T03:00:00Z");
+    await store.saveEntry(a, "2027-12-31", night);
+    await store.saveEntry(a, "2028-01-01", night);
+    expect(await store.monthShares("2027-12-01", "2028-01-01")).toEqual([{ month: "2027-12", member_id: a, met: 6, possible: 96 }]);
   });
 
   it("counts missing days, and stops counting after someone leaves", async () => {

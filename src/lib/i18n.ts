@@ -62,7 +62,8 @@ const hi = {
     other: "और समय", exact: "ठीक समय", use: "यही समय", justNow: "अभी-अभी हुई",
   },
   board: {
-    trial: (d: string) => `${hiDay(d)} तक अभ्यास`,
+    starts: (d: string) => `${hiDay(d)} से शुरू`, soon: (d: string) => `${hiDay(d)} से भरेंगे`,
+    startNote: (night: string, first: string) => `साल ${hiDay(first)} से शुरू होगा। पहली एंट्री ${hiDay(night)} की रात का सोना और ${hiDay(first)} की सुबह का उठना है, जो ${hiDay(first)} की सुबह भरेंगे।`,
     dayOf: (n: number, all: number) => `दिन ${n} / ${all}`,
     climbed: "पूरे दिन चढ़ी टोली", average: "(हर सदस्य का औसत)", lights: "रस्सी की हर रोशनी एक सदस्य है। एंट्री भरते ही जलती है।",
     wonTitle: (m: string) => `${hiMonth(m)} का पड़ाव पार!`, wonText: "टोली ने मिलकर यह चढ़ाई पूरी की।",
@@ -78,7 +79,7 @@ const hi = {
     shareToday: "आज का हाल WhatsApp पर भेजें", shareDay: "इस दिन का हाल WhatsApp पर भेजें",
     share: (d: string, all: number, filled: number, full: number) =>
       `रोप टीम, ${hiDay(d)}: ${all} में से ${filled} ने भरा, ${full} का पूरा दिन।${filled < all ? " बाकी साथी भी अपनी गाँठ बाँध लें।" : " पूरी टोली ने भर दिया!"}`,
-    trialCamp: "अभ्यास का पड़ाव", camp: (m: string) => `${hiMonth(m)} का पड़ाव`,
+    camp: (m: string) => `${hiMonth(m)} का पड़ाव`,
     legend: "भरी सुनहरी गाँठ यानी अपने सभी लक्ष्य पूरे। अधूरा घेरा यानी कुछ पूरे। लाल समय यानी वह लक्ष्य छूटा।",
   },
   report: {
@@ -140,7 +141,7 @@ const hi = {
     detail: (n: number, goal: number, each: number, ok: boolean) => `${n}% लक्ष्य पूरे, चाहिए ${goal}%. हर सदस्य ${each}% पर: ${ok ? "हाँ" : "अभी नहीं"}`,
   },
   entry: {
-    overTitle: "साल पूरा हुआ", over: "365 दिन की चढ़ाई पूरी हो चुकी है। अब नई एंट्री नहीं भरी जा सकती।",
+    soonTitle: "अभी शुरुआत नहीं हुई", overTitle: "साल पूरा हुआ", over: "365 दिन की चढ़ाई पूरी हो चुकी है। अब नई एंट्री नहीं भरी जा सकती।",
     edit: "एंट्री बदलें", tie: "गाँठ बाँधें", dayGroup: "दिन", morning: (d: string) => `${hiDay(d)} की सुबह`, missing: ", बाकी",
     goal: (min: number) => `लक्ष्य ${hiTime(min)}`,
     sleepQ: "रात को कब सोए", wakeQ: "सुबह कब उठे", sandhyaQ: "संध्या कब हुई",
@@ -167,7 +168,7 @@ const hi = {
     login: "यूज़रनेम या पासवर्ड सही नहीं है", locked: "कई बार गलत पासवर्ड डाला गया है। 15 मिनट बाद फिर कोशिश करें।",
     setupToken: "सेटअप टोकन सही नहीं है", inviteExpired: "यह लिंक अब मान्य नहीं है। एडमिन से नया लिंक माँगें।",
     lastAdmin: "कम से कम एक सक्रिय एडमिन ज़रूरी है", unknown: "यह काम पहचाना नहीं गया", zone: "सूची से एक जगह चुनें",
-    trialEarly: "यह 1 जनवरी से पहले नहीं हो सकता", confirmFirst: "पहले पुष्टि का निशान लगाएँ",
+    confirmFirst: "पहले पुष्टि का निशान लगाएँ",
   },
   gate: {
     username: "यूज़रनेम", password: "पासवर्ड", signIn: "अंदर आएँ", forgot: "पासवर्ड भूल गए? एडमिन से नया लिंक माँगें।",
@@ -188,15 +189,15 @@ const hi = {
     title: "मेरी चढ़ाई", run: (n: number): string => (n === 1 ? "पूरा दिन लगातार" : "पूरे दिन लगातार"), best: (n: number) => `सबसे लंबा सिलसिला ${n}`, empty: "इस महीने की कोई एंट्री अभी नहीं है।",
     avgSleep: "औसत नींद", fullDays: "पूरे दिन", ofEntries: (n: number) => `/ ${n} एंट्री`, avgBed: "सोने का औसत समय", avgWake: "उठने का औसत समय", late: "12:00 के बाद सोए", days: "दिन",
     table: "हर दिन का ब्योरा", day: "दिन", goals: "लक्ष्य",
-    trial: "अभ्यास के दिन", year: "पूरा साल", dayText: (d: string, met: number, all: number) => `${hiDay(d)}: ${all} में से ${met} ${met === 1 ? "लक्ष्य पूरा" : "लक्ष्य पूरे"}`, settings: "मेरे लक्ष्य और सेटिंग",
+    year: "पूरा साल", dayText: (d: string, met: number, all: number) => `${hiDay(d)}: ${all} में से ${met} ${met === 1 ? "लक्ष्य पूरा" : "लक्ष्य पूरे"}`, settings: "मेरे लक्ष्य और सेटिंग",
   },
   chart: {
     title: "कब सोए, कब उठे", night: (a: number, b: number, slept: number) => `${hiTime(a)} से ${hiTime(b)}, ${hiDuration(slept)}`,
     label: "हर रात की नींद. पूरे आँकड़े नीचे की तालिका में हैं.", limit: "बिंदुदार रेखा रात 12:00 है।",
   },
   year: {
-    title: "साल का सफ़र", trialTitle: "अभ्यास का सफ़र", day: (d: string, all: number, filled: number, full: number) => `${hiDay(d)}: ${all} में से ${filled} ने भरा, ${full} का पूरा दिन`,
-    see: "देखें", legend: "जितना सुनहरा, उतने ज़्यादा लोगों का पूरा दिन।", camps: "12 पड़ाव", trial: "अभ्यास",
+    title: "साल का सफ़र", day: (d: string, all: number, filled: number, full: number) => `${hiDay(d)}: ${all} में से ${filled} ने भरा, ${full} का पूरा दिन`,
+    see: "देखें", legend: "जितना सुनहरा, उतने ज़्यादा लोगों का पूरा दिन।", camps: "12 पड़ाव",
     rule: (goal: number, each: number) => `महीने में टोली के ${goal}% लक्ष्य पूरे हों और हर सदस्य कम से कम ${each}% पर हो, तो पड़ाव पार और जश्न।`,
     running: "चल रहा है", reached: "पड़ाव पार", missed: "इस बार रह गया",
   },
@@ -210,8 +211,8 @@ const hi = {
   admin: {
     newMember: "नया सदस्य", zone: "कहाँ रहते हैं", setZone: "जगह बदलें", usernameHint: "छोटे अंग्रेज़ी अक्षर, जैसे ramesh", required: "संध्या", optional: "बिना संध्या", add: "जोड़ें और लिंक बनाएँ",
     members: (n: number) => `सदस्य (${n})`, data: "डेटा", csv: "सारा डेटा CSV में लें", backup: "महीने में एक बार यह फ़ाइल सँभाल कर रखें। यही आपका बैकअप है।",
-    trialNote: "1 जनवरी 2027 से अभ्यास के दिनों का डेटा किसी को नहीं दिखेगा और गिनती शून्य से शुरू होगी।",
-    deleteTrial: (n: number) => `अभ्यास की ${n} एंट्री हमेशा के लिए मिटाएँ`, deleteSure: "ये एंट्री अब किसी को नहीं दिखतीं। मिटाने के बाद वापस नहीं आएँगी।", trialDeleted: "अभ्यास का डेटा मिट गया।",
+    trialNote: (first: string) => `${hiDay(first)} 2027 से पहले की एंट्री app में किसी को नहीं दिखतीं और किसी गिनती में नहीं आतीं। चाहें तो पहले CSV उतार लें, फिर हमेशा के लिए मिटा दें।`,
+    deleteTrial: (n: number) => `पुरानी ${n} एंट्री हमेशा के लिए मिटाएँ`, deleteSure: "ये एंट्री अब किसी को नहीं दिखतीं। मिटाने के बाद वापस नहीं आएँगी।", trialDeleted: "पुरानी एंट्री मिट गईं।",
     linkNote: (name: string) => `${name} का निजी लिंक. यह 7 दिन और एक ही बार चलेगा, इसलिए ग्रुप में नहीं, सीधे उन्हें भेजें।`, privateLink: "निजी लिंक",
     linkMessage: (name: string, link: string) => `नमस्ते ${name}, रोप टीम से जुड़ने का आपका लिंक: ${link}`,
     whatsapp: "WhatsApp पर भेजें", copy: "कॉपी करें", copied: "कॉपी हो गया", change: "बदलें",
@@ -247,7 +248,8 @@ const en: Dict = {
     other: "Other time", exact: "Exact time", use: "Use this time", justNow: "Done just now",
   },
   board: {
-    trial: (d) => `Practice until ${enDay(d)}`,
+    starts: (d) => `Starts ${enDay(d)}`, soon: (d) => `Fills in from ${enDay(d)}`,
+    startNote: (night, first) => `The year starts on ${enDay(first)}. The first entry is when you fell asleep on the night of ${enDay(night)} and when you woke on ${enDay(first)}, filled in that morning.`,
     dayOf: (n, all) => `Day ${n} of ${all}`,
     climbed: "full days climbed", average: "(average per member)", lights: "Each light is a member, lit once their entry is in.",
     wonTitle: (m) => `${enMonth(m)} camp reached!`, wonText: "The team made this climb together.",
@@ -262,7 +264,7 @@ const en: Dict = {
     gotCheers: (n) => `${n} ${n === 1 ? "teammate says" : "teammates say"} well done`,
     shareToday: "Share today on WhatsApp", shareDay: "Share this day on WhatsApp",
     share: (d, all, filled, full) => `Rope Team, ${enDay(d)}: ${filled} of ${all} filled in, ${full} with a full day.${filled < all ? " Everyone else, tie your knot too." : " The whole team is in!"}`,
-    trialCamp: "Practice camp", camp: (m) => `${enMonth(m)} camp`,
+    camp: (m) => `${enMonth(m)} camp`,
     legend: "A solid gold knot means every goal was met. A part ring means some were. A red time missed that goal.",
   },
   report: {
@@ -324,7 +326,7 @@ const en: Dict = {
     detail: (n, goal, each, ok) => `${n}% of goals met, ${goal}% needed. Every member at ${each}%: ${ok ? "yes" : "not yet"}`,
   },
   entry: {
-    overTitle: "The year is complete", over: "The 365-day climb is over, so new entries are closed.",
+    soonTitle: "The year has not started yet", overTitle: "The year is complete", over: "The 365-day climb is over, so new entries are closed.",
     edit: "Change entry", tie: "Tie your knot", dayGroup: "Day", morning: enDay, missing: ", missing",
     goal: (min) => `goal ${enTime(min)}`,
     sleepQ: "When did you fall asleep?", wakeQ: "When did you wake up?", sandhyaQ: "When was Sandhya?",
@@ -351,7 +353,7 @@ const en: Dict = {
     login: "The username or password is not right", locked: "Too many wrong passwords. Try again in 15 minutes.",
     setupToken: "The setup token is not right", inviteExpired: "This link no longer works. Ask the admin for a new one.",
     lastAdmin: "At least one active admin is needed", unknown: "This action was not recognised", zone: "Choose a place from the list",
-    trialEarly: "This cannot be done before 1 January", confirmFirst: "Tick the box to confirm first",
+    confirmFirst: "Tick the box to confirm first",
   },
   gate: {
     username: "Username", password: "Password", signIn: "Sign in", forgot: "Forgot your password? Ask the admin for a new link.",
@@ -372,15 +374,15 @@ const en: Dict = {
     title: "My climb", run: (n) => (n === 1 ? "full day in a row" : "full days in a row"), best: (n) => `Longest run ${n}`, empty: "No entries this month yet.",
     avgSleep: "Average sleep", fullDays: "Full days", ofEntries: (n) => `of ${plural(n, "entry", "entries")}`, avgBed: "Average bedtime", avgWake: "Average wake-up", late: "Asleep after midnight", days: "days",
     table: "Every day", day: "Day", goals: "Goals",
-    trial: "Practice days", year: "The whole year", dayText: (d, met, all) => `${enDay(d)}: ${met} of ${all} goals met`, settings: "My goals and settings",
+    year: "The whole year", dayText: (d, met, all) => `${enDay(d)}: ${met} of ${all} goals met`, settings: "My goals and settings",
   },
   chart: {
     title: "Asleep and awake", night: (a, b, slept) => `${enTime(a)} to ${enTime(b)}, ${enDuration(slept)}`,
     label: "Sleep for every night. The table below has all the numbers.", limit: "The dotted line is midnight.",
   },
   year: {
-    title: "The year's journey", trialTitle: "Practice journey", day: (d, all, filled, full) => `${enDay(d)}: ${filled} of ${all} filled in, ${full} with a full day`,
-    see: "View", legend: "The more golden, the more people had a full day.", camps: "12 camps", trial: "Practice",
+    title: "The year's journey", day: (d, all, filled, full) => `${enDay(d)}: ${filled} of ${all} filled in, ${full} with a full day`,
+    see: "View", legend: "The more golden, the more people had a full day.", camps: "12 camps",
     rule: (goal, each) => `When the team meets ${goal}% of its goals in a month and every member reaches at least ${each}%, the camp is reached and we celebrate.`,
     running: "In progress", reached: "Camp reached", missed: "Missed this time",
   },
@@ -394,8 +396,8 @@ const en: Dict = {
   admin: {
     newMember: "New member", zone: "Where they live", setZone: "Change place", usernameHint: "Small letters, like ramesh", required: "Sandhya", optional: "No Sandhya", add: "Add and create link",
     members: (n) => `Members (${n})`, data: "Data", csv: "Download all data as CSV", backup: "Save this file once a month. It is your backup.",
-    trialNote: "From 1 January 2027 nobody will see the practice data, and counting starts from zero.",
-    deleteTrial: (n) => `Delete ${plural(n, "practice entry", "practice entries")} for good`, deleteSure: "Nobody can see these entries any more. Once deleted, they cannot come back.", trialDeleted: "The practice data is deleted.",
+    trialNote: (first) => `Entries from before ${enDay(first)} 2027 are not shown to anyone in the app and are not counted. Download the CSV first if you want a copy, then delete them for good.`,
+    deleteTrial: (n) => `Delete ${plural(n, "old entry", "old entries")} for good`, deleteSure: "Nobody can see these entries any more. Once deleted, they cannot come back.", trialDeleted: "The old entries are deleted.",
     linkNote: (name) => `Private link for ${name}. It works once, for 7 days, so send it to them directly and not in the group.`, privateLink: "Private link",
     linkMessage: (name, link) => `Hello ${name}, here is your link to join Rope Team: ${link}`,
     whatsapp: "Send on WhatsApp", copy: "Copy", copied: "Copied", change: "Change",

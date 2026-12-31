@@ -12,7 +12,7 @@
 
 # Rope Team · रोप टीम
 
-Climbers on one rope move together. **Rope Team** is a private web app for 15 to 20 people who want to keep three habits for a whole year: **sleep on time, wake on time, and Sandhya** (a short morning ritual). Every member sees everyone's entries, and the whole team climbs one mountain from 1 January to 31 December 2027.
+Climbers on one rope move together. **Rope Team** is a private web app for 15 to 20 people who want to keep three habits for a whole year: **sleep on time, wake on time, and Sandhya** (a short morning ritual). Every member sees everyone's entries, and the whole team climbs one mountain from 2 January 2027 to 1 January 2028.
 
 - **Three taps a day.** The app opens on this morning's questions. The rest opens once they are answered.
 - **Everyone together.** One board, a "well done" button, a word to the team before a late night, and no ranking.
@@ -40,7 +40,7 @@ Climbers on one rope move together. **Rope Team** is a private web app for 15 to
 | Editing | Only today and yesterday can be filled in or changed |
 | Monthly camp | Reached when the team meets 95% of its goals and every member at least 60% |
 | Time zones | Every member's day follows the clock where they live, daylight saving included |
-| Trial | Entries before 1 January 2027 are practice and disappear from view on that day |
+| Start | The first entry is the night of 1 January and the morning of 2 January 2027. Nothing earlier is shown or counted. The year has 365 days and ends on 1 January 2028 |
 
 Each rule lives in one place in the code. The [handbook (Hindi)](docs/handbook.hi.md) says where, and why.
 

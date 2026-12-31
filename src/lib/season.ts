@@ -1,34 +1,35 @@
 import { addDays } from "./time";
 
-export const SEASON_START = "2027-01-01";
+// The first entry of the year: the night of 1 January and the morning of 2 January. Nothing earlier is read or written.
+export const SEASON_START = "2027-01-02";
 export const SEASON_DAYS = 365;
 export const SEASON_END = addDays(SEASON_START, SEASON_DAYS - 1);
-const TRIAL_START = "2026-12-26";
+// The year ends on 1 January 2028. One day is no month of its own, so it counts in December's camp.
+const LAST_CAMP = "2027-12";
+export const LAST_CAMP_DAY = `${LAST_CAMP}-31`;
 
-export type Season = { trial: boolean; from: string; to: string };
+/** `waiting`: the year has not begun where this member is, so there is nothing to fill in yet. */
+export type Season = { waiting: boolean; from: string; to: string };
 
-/** Before 1 January everything is trial data; from 1 January only the real year is ever read. */
 export function seasonFor(today: string): Season {
-  return today < SEASON_START
-    ? { trial: true, from: TRIAL_START, to: addDays(SEASON_START, -1) }
-    : { trial: false, from: SEASON_START, to: SEASON_END };
+  return { waiting: today < SEASON_START, from: SEASON_START, to: SEASON_END };
 }
 
-/** Today and yesterday can be written, but never across the trial/season boundary. */
-export function editableDays(today: string): string[] {
-  const s = seasonFor(today);
-  return [today, addDays(today, -1)].filter((d) => d >= s.from && d <= s.to);
-}
+export const inSeason = (day: string) => day >= SEASON_START && day <= SEASON_END;
 
-/** The latest day that has a board: today, or the last day once the year is over. */
-export function latestDay(today: string): string {
-  const s = seasonFor(today);
-  return today > s.to ? s.to : today;
-}
+/** Today and yesterday can be written, inside the year. */
+export const editableDays = (today: string): string[] => [today, addDays(today, -1)].filter(inSeason);
 
-/** The last day to show in a season when the member furthest ahead is at `latest`. */
-export const lastShown = (s: Season, latest: string) => (latest > s.to ? s.to : latest);
+/** The latest day that has a board: today, held inside the year. */
+export const latestDay = (today: string): string => (today < SEASON_START ? SEASON_START : today > SEASON_END ? SEASON_END : today);
+
+/** The last day to show when the member furthest ahead is at `latest`. */
+export const lastShown = (s: Season, latest: string) => (latest < s.from ? s.from : latest > s.to ? s.to : latest);
 export const monthEnd = (month: string) => addDays(`${addDays(`${month.slice(0, 7)}-01`, 32).slice(0, 7)}-01`, -1);
+
+/** The camp a day belongs to, and the day that camp closes. */
+export const campMonth = (day: string) => (day.slice(0, 7) > LAST_CAMP ? LAST_CAMP : day.slice(0, 7));
+export const campEnd = (month: string) => (month.slice(0, 7) === LAST_CAMP ? SEASON_END : monthEnd(month));
 
 /** The first day still open for the member whose clock is furthest behind. Everything before it is final. */
 export const openFrom = (earliestToday: string) => addDays(earliestToday, -1);

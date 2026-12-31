@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { camps, streaks } from "@/lib/insights";
 import { change, goalsShort, parts, periodOf, report } from "@/lib/report";
 import { checkEntry, checkTargets, noteDay, sandhyaTimes, type Entry } from "@/lib/rules";
-import { SEASON_END, dayNumber, editableDays, latestDay, monthsOf, seasonFor } from "@/lib/season";
+import { SEASON_END, SEASON_START, campEnd, campMonth, dayNumber, editableDays, lastShown, latestDay, monthsOf, seasonFor } from "@/lib/season";
 import { addDays, minutesBetween, nowIn, parseBedtime, toClock } from "@/lib/time";
 import { dict } from "@/lib/i18n";
 
@@ -74,18 +74,30 @@ describe("languages", () => {
 });
 
 describe("season", () => {
-  it("lasts 365 days", () => { expect(SEASON_END).toBe("2027-12-31"); expect(dayNumber("2027-12-31")).toBe(365); });
-  it("never lets writing cross 1 January or outlive the year", () => {
-    expect(editableDays("2026-12-31")).toEqual(["2026-12-31", "2026-12-30"]);
-    expect(editableDays("2027-01-01")).toEqual(["2027-01-01"]);
-    expect(editableDays("2028-01-01")).toEqual(["2027-12-31"]);
-    expect(editableDays("2028-01-02")).toEqual([]);
+  it("lasts 365 days, from the morning of 2 January", () => {
+    expect([SEASON_START, SEASON_END]).toEqual(["2027-01-02", "2028-01-01"]);
+    expect([dayNumber("2027-01-02"), dayNumber("2028-01-01")]).toEqual([1, 365]);
   });
-  it("switches from trial to the real year", () => {
-    expect(seasonFor("2026-12-31").trial).toBe(true);
-    expect(seasonFor("2027-01-01")).toEqual({ trial: false, from: "2027-01-01", to: "2027-12-31" });
-    expect(latestDay("2028-03-01")).toBe("2027-12-31");
-    expect(monthsOf(seasonFor("2027-05-05"))).toHaveLength(12);
+  it("lets nothing be written before the first morning or after the year", () => {
+    expect(editableDays("2026-12-31")).toEqual([]);
+    expect(editableDays("2027-01-01")).toEqual([]); // the morning of 1 January is not part of the year
+    expect(editableDays("2027-01-02")).toEqual(["2027-01-02"]);
+    expect(editableDays("2027-01-03")).toEqual(["2027-01-03", "2027-01-02"]);
+    expect(editableDays("2028-01-02")).toEqual(["2028-01-01"]);
+    expect(editableDays("2028-01-03")).toEqual([]);
+  });
+  it("waits until the first day, and holds the board inside the year", () => {
+    expect(seasonFor("2027-01-01")).toEqual({ waiting: true, from: "2027-01-02", to: "2028-01-01" });
+    expect(seasonFor("2027-01-02").waiting).toBe(false);
+    expect([latestDay("2026-12-31"), latestDay("2027-05-05"), latestDay("2028-03-01")]).toEqual(["2027-01-02", "2027-05-05", "2028-01-01"]);
+    const s = seasonFor("2027-01-01");
+    expect([lastShown(s, "2027-01-01"), lastShown(s, "2027-02-01"), lastShown(s, "2028-02-01")]).toEqual(["2027-01-02", "2027-02-01", "2028-01-01"]);
+  });
+  it("counts 1 January 2028 in December's camp", () => {
+    expect([campMonth("2027-12-05"), campMonth("2028-01-01"), campMonth("2027-01-09")]).toEqual(["2027-12", "2027-12", "2027-01"]);
+    expect([campEnd("2027-11"), campEnd("2027-12")]).toEqual(["2027-11-30", "2028-01-01"]);
+    expect(monthsOf(seasonFor("2027-05-05")).filter((m) => campMonth(`${m}-01`) === m)).toHaveLength(12);
+    expect(monthsOf(seasonFor("2027-05-05"))).toHaveLength(13); // the day grid still shows 1 January 2028
   });
 });
 
@@ -212,10 +224,10 @@ describe("report", () => {
     expect(of({}).kind).toBe("week");
     expect(periodOf({}, "2027-03-07", real).kind).toBe("month");
     expect(of({ p: "month" })).toMatchObject({ kind: "month", from: "2027-03-01", to: "2027-03-04", before: ["2027-02-01", "2027-02-28"], older: true });
-    expect(of({ p: "month", back: "2" })).toMatchObject({ from: "2027-01-01", to: "2027-01-31", before: null });
+    expect(of({ p: "month", back: "2" })).toMatchObject({ from: "2027-01-02", to: "2027-01-31", before: null });
     expect(of({ p: "month", back: "3" })).toMatchObject({ back: 0, from: "2027-03-01" });
     expect(of({ p: "week" })).toMatchObject({ from: "2027-02-26", to: "2027-03-04", before: ["2027-02-19", "2027-02-25"] });
-    expect(of({ p: "year" })).toMatchObject({ from: "2027-01-01", to: "2027-03-04", before: null, older: false });
+    expect(of({ p: "year" })).toMatchObject({ from: "2027-01-02", to: "2027-03-04", before: null, older: false });
     expect(of({ p: "x", back: "-1" })).toMatchObject({ kind: "week", back: 0 });
   });
   it("cuts a month into weeks from Monday", () => {

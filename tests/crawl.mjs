@@ -12,17 +12,19 @@ const root = new URL(process.env.DATABASE_URL);
 assert.ok(["localhost", "127.0.0.1"].includes(root.hostname), "सिर्फ़ local database पर चलता है");
 // UTC moment, last day with entries
 const DATES = [
-  ["2026-12-30T02:30:00Z", "2026-12-30"], // trial
-  ["2026-12-31T19:30:00Z", "2026-12-31"], // the year has begun in India, not in the USA
-  ["2027-01-01T03:00:00Z", "2027-01-01"], // the first morning
+  ["2026-12-30T02:30:00Z", "2026-12-30"], // before the year
+  ["2027-01-01T03:00:00Z", "2027-01-01"], // the last day before it: nothing is asked
+  ["2027-01-01T19:30:00Z", "2027-01-01"], // the year has begun in India, not in the USA
+  ["2027-01-02T03:00:00Z", "2027-01-02"], // the first morning
   ["2027-01-31T20:00:00Z", "2027-01-31"], // month over in India, not in the USA
   ["2027-02-01T03:00:00Z", "2027-02-01"],
   ["2027-03-14T14:00:00Z", "2027-03-14"], // USA clocks go forward
   ["2027-06-30T21:30:00Z", "2027-06-30"], // 3:00 AM in India
   ["2027-11-07T14:00:00Z", "2027-11-07"], // USA clocks go back
-  ["2027-12-31T03:00:00Z", "2027-12-31"], // the last day
-  ["2028-01-01T03:00:00Z", "2027-12-31"], // the day after
-  ["2028-02-10T03:00:00Z", "2027-12-31"], // long after
+  ["2027-12-31T03:00:00Z", "2027-12-31"],
+  ["2028-01-01T03:00:00Z", "2028-01-01"], // the last day, alone in its month
+  ["2028-01-02T03:00:00Z", "2028-01-01"], // the day after
+  ["2028-02-10T03:00:00Z", "2028-01-01"], // long after
 ];
 const PEOPLE = [1, 2, 5, 6, 9]; // admin who has not filled today, member, optional Sandhya, New York, member
 const PAGES = ["/", "/entry", "/entry?day=bad", "/year", "/profile", "/admin", "/admin/export", "/login", "/setup", "/invite/none", "/member/999", "/member/abc", "/member/99999999999",

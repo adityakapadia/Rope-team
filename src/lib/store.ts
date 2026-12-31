@@ -2,7 +2,7 @@ import "server-only";
 import { query, transaction } from "./db";
 import { ASK_FROM, type Entry, type EntryValues, type LateNote } from "./rules";
 import { checkPassword, hashPassword, hashToken, newToken } from "./secrets";
-import type { Season } from "./season";
+import { LAST_CAMP_DAY, type Season } from "./season";
 import { INDIA, addDays, currentTime, nowIn } from "./time";
 
 const ENTRY = `e.day::text AS day, e.sleep_min, e.wake_min, e.sandhya_min, e.late_category, e.late_text,
@@ -237,13 +237,13 @@ export type MonthShare = { month: string; member_id: number; met: number; possib
 
 /** Goals met out of goals possible, per member and month. A finished day with no entry counts as nothing met. */
 export const monthShares = (from: string, to: string) => query<MonthShare>(
-  `SELECT to_char(d, 'YYYY-MM') AS month, m.id AS member_id, coalesce(sum(e.goals_met), 0)::int AS met,
+  `SELECT to_char(LEAST(d::date, $4::date), 'YYYY-MM') AS month, m.id AS member_id, coalesce(sum(e.goals_met), 0)::int AS met,
      sum(coalesce(e.goals_total, CASE WHEN m.sandhya_required THEN 3 ELSE 2 END) - ${PENDING}::int)::int AS possible
    FROM generate_series($1::date, $2::date, interval '1 day') d
    JOIN members m ON ${ON_ROPE}
    LEFT JOIN entries e ON e.member_id = m.id AND e.day = d
    WHERE ${SETTLED}
-   GROUP BY 1, 2`, [from, to, moment()]);
+   GROUP BY 1, 2`, [from, to, moment(), LAST_CAMP_DAY]);
 
 export type ReportRow = { member_id: number; date: string; possible: number; pending: boolean; early: boolean; entry: Entry | null }; // early: it is not yet 9:00 on that very morning
 

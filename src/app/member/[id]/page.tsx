@@ -83,7 +83,7 @@ export default async function MemberPage({ params, searchParams }: { params: Pro
           )}
         </>
       )}
-      {filled.length > 0 && <><h2 className="sub">{season.trial ? t.me.trial : t.me.year}</h2>
+      {filled.length > 0 && <><h2 className="sub">{t.me.year}</h2>
         <DayGrid months={monthsOf(season)} cells={filled.map((e) => ({ day: e.day, share: e.goals_met / e.goals_total, text: t.me.dayText(e.day, e.goals_met, e.goals_total) }))} /></>}
       <details><summary>{t.report.how}</summary><p className="note">{t.report.howText}</p></details>
     </Shell>
