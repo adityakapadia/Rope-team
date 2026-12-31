@@ -2,6 +2,11 @@
 import { readdir, readFile } from "node:fs/promises";
 import pg from "pg";
 
+// A preview build of a branch can share the live database, so only a production build may change it.
+if (process.env.VERCEL_ENV === "preview") {
+  console.log("Preview build: migrations skipped.");
+  process.exit(0);
+}
 const url = process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL;
 if (!url) {
   console.error("DATABASE_URL नहीं मिला. Vercel में database जोड़ें, फिर दोबारा deploy करें.");
