@@ -1,5 +1,6 @@
 "use client";
 import { startTransition, useActionState, useState } from "react";
+import Link from "next/link";
 import { addMember, memberAction, type LinkState } from "@/app/actions";
 import { useT } from "@/components/Lang";
 import { guard } from "@/lib/guard";
@@ -83,6 +84,7 @@ export function MemberRow({ m }: { m: AdminRow }) {
         <input type="hidden" name="name" value={m.name} />
         {/* A sent link cannot be shown again (only its hash is stored), so a new one is one press away until they join. */}
         {m.active && !m.joined && act("link", t.admin.newLink)}
+        {m.active && m.joined && <Link className="btn quiet" href={`/admin/entry?member=${m.id}`}>{t.fill.open}</Link>}
         <details>
           <summary>{t.admin.change}</summary>
           <div className="row">

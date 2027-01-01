@@ -99,6 +99,25 @@ export async function saveEntry(_: EntryState, f: FormData): Promise<EntryState>
   return { saved: { full: isFull(saved), met: saved.goals_met, total: saved.goals_total, exam: await store.isExam(me.id, day), at: Date.now() } };
 }
 
+/** An admin fills or corrects a member's day: any day of the year up to the member's own today. */
+export async function saveMemberEntry(_: EntryState, f: FormData): Promise<EntryState> {
+  const admin = await requireAdmin();
+  const t = await getT();
+  const who = await store.teammate(memberId(f));
+  const day = text(f, "day");
+  const now = who && nowIn(who.tz);
+  if (!who || !now || !isDay(day) || !inSeason(day) || day > now.today) return { errors: { day: t.errors.dayClosed } };
+  const goals = await store.goalsOn(who.id, day, now.today);
+  const checked = checkEntry({
+    sleep: f.get("sleep"), wake: f.get("wake"), sandhyaDone: goals.sandhya ? f.get("sandhyaDone") : "no",
+    sandhya: f.get("sandhya"), reason: f.get("reason"), reasonText: f.get("reasonText"),
+  }, day, now, { ...t.errors, future: t.fill.future });
+  if ("errors" in checked) return checked;
+  await store.saveEntryAsAdmin(admin.id, who.id, day, checked.values, goals, minutesBetween(day, checked.values.sleep_min, checked.values.wake_min, who.tz));
+  revalidatePath("/", "layout");
+  return { saved: { full: false, met: 0, total: 0, exam: await store.isExam(who.id, day), at: Date.now() } };
+}
+
 export async function saveExam(_: FormState, f: FormData): Promise<FormState> {
   const me = await requireMember();
   const t = await getT();

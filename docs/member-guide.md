@@ -15,7 +15,7 @@ WhatsApp पर भेजने के लिए। हर सदस्य क�
 7. आपकी entry और कारण पूरी टोली देखती है। साथियों को शाबाश देते रहें।
 8. भाषा ऊपर दाएँ button से बदलती है। "विश्लेषण" में ऊपर "मैं" दबाने पर आपके और "टोली" दबाने पर सबके औसत दिखते हैं। नींद का रंग 7 घंटे पर हरा रहता है, कम होने पर पीला फिर लाल, ज़्यादा होने पर नीला फिर बैंगनी।
 
-9. परीक्षा हो तो टोली के page या सेटिंग में "परीक्षा के दिन" दबाकर तारीख़ें चुनें। तारीख़ सुबह की है। उन दिनों भरना ज़रूरी नहीं, और वे आपकी किसी गिनती में नहीं आते। कल से पहले के दिन नहीं जोड़े जा सकते।
+9. परीक्षा हो तो टोली के page या सेटिंग में "परीक्षा के दिन" दबाकर तारीख़ें चुनें। तारीख़ सुबह की है। उन दिनों भरना ज़रूरी नहीं, और वे आपकी किसी गिनती में नहीं आते। आपकी तारीख़ें पूरी टोली को दिखती हैं। कल से पहले के दिन नहीं जोड़े जा सकते।
 
 पहली एंट्री 2 जनवरी की सुबह भरनी है: 1 जनवरी की रात कब सोए और 2 की सुबह कब उठे। सबकी गिनती शून्य से शुरू होगी।
 
@@ -32,6 +32,6 @@ Hello! From 2 January we start a 365-day climb together: sleeping on time, wakin
 7. The whole team sees your entries and reasons. Keep telling each other well done.
 8. Change the language with the button at the top right. In "Analysis", "Me" shows your averages and "Team" shows everyone's. Sleep is green at 7 hours, turns yellow then red when shorter, and blue then violet when longer.
 
-9. During exams, tap "Exam days" on the Team page or in Settings and pick the dates. A date means the morning you wake up. Nothing needs filling on those days, and they are left out of all your numbers. Days before yesterday cannot be added.
+9. During exams, tap "Exam days" on the Team page or in Settings and pick the dates. A date means the morning you wake up. Nothing needs filling on those days, and they are left out of all your numbers. The whole team sees your dates. Days before yesterday cannot be added.
 
 The first entry is filled in on the morning of 2 January: when you fell asleep on the night of 1 January and when you woke. Everyone starts from zero.

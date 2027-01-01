@@ -1,4 +1,5 @@
 import "server-only";
+import { spans, type Span } from "./exam";
 import { query, transaction } from "./db";
 import { ASK_FROM, type Entry, type EntryValues, type LateNote } from "./rules";
 import { checkPassword, hashPassword, hashToken, newToken } from "./secrets";
@@ -6,7 +7,7 @@ import { LAST_CAMP_DAY, type Season } from "./season";
 import { INDIA, addDays, currentTime, nowIn } from "./time";
 
 const ENTRY = `e.day::text AS day, e.sleep_min, e.wake_min, e.sandhya_min, e.late_category, e.late_text,
-  e.target_sleep, e.target_wake, e.sandhya_required, e.goals_met, e.goals_total, e.slept_min`;
+  e.target_sleep, e.target_wake, e.sandhya_required, e.goals_met, e.goals_total, e.slept_min, e.admin_id IS NOT NULL AS by_admin`;
 // The date right now where member m lives; the moment itself is the parameter.
 const TODAY = (param: string) => `(${param}::timestamptz AT TIME ZONE m.tz)::date`;
 const moment = () => currentTime().toISOString();
@@ -14,26 +15,28 @@ const moment = () => currentTime().toISOString();
 // Member `id` has set day `day` aside for exams.
 const EXAM = (id: string, day: string) => `EXISTS (SELECT 1 FROM exam_days x_ WHERE x_.member_id = ${id} AND x_.day = ${day})`;
 
-export type BoardRow = { id: number; name: string; climbed: number; tz: string; exam: boolean; off: number; cheers: number; cheered: boolean; entry: Entry | null; note: LateNote | null };
+export type BoardRow = { id: number; name: string; climbed: number; tz: string; exam: boolean; off: number; exams: Span | null; cheers: number; cheered: boolean; entry: Entry | null; note: LateNote | null };
 
 /** Everyone who has joined, with their entry for `day`, full days so far in the season, their exam days, and word of a late night: the one before `day`, or the one now coming. */
 export async function board(day: string, season: Season, viewer: number): Promise<BoardRow[]> {
-  const rows = await query<Entry & Omit<BoardRow, "entry" | "note"> & { notes: (LateNote & { day: string })[] | null }>(
+  const rows = await query<Entry & Omit<BoardRow, "entry" | "note" | "exams"> & { notes: (LateNote & { day: string })[] | null; marked: string[] | null }>(
     `SELECT m.id, m.name, m.tz, ${ENTRY},
        (SELECT json_agg(json_build_object('day', n.day::text, 'category', n.category, 'words', n.words)) FROM late_notes n WHERE n.member_id = m.id AND n.day BETWEEN $1 AND $1::date + 1 AND NOT ${EXAM("m.id", "n.day")}) AS notes,
        (SELECT count(*)::int FROM entries x WHERE x.member_id = m.id AND x.goals_met = x.goals_total AND x.day BETWEEN $2 AND $3 AND NOT ${EXAM("m.id", "x.day")}) AS climbed,
        ${EXAM("m.id", "$1")} AS exam,
        (SELECT count(*)::int FROM exam_days o WHERE o.member_id = m.id AND o.day BETWEEN $2 AND $3) AS off,
+       (SELECT json_agg(o.day::text ORDER BY o.day) FROM exam_days o WHERE o.member_id = m.id AND o.day BETWEEN $2 AND $3) AS marked,
        (SELECT count(*)::int FROM cheers c WHERE c.to_id = m.id AND c.day = $1) AS cheers,
        EXISTS (SELECT 1 FROM cheers c WHERE c.to_id = m.id AND c.day = $1 AND c.from_id = $4) AS cheered
      FROM members m LEFT JOIN entries e ON e.member_id = m.id AND e.day = $1
      WHERE m.active AND m.password_hash IS NOT NULL AND (m.joined_on <= $1 OR e.day IS NOT NULL) ORDER BY m.id`, [day, season.from, season.to, viewer]);
   const next = addDays(day, 1);
-  return rows.map(({ id, name, tz, climbed, exam, off, cheers, cheered, notes, ...e }) => {
+  return rows.map(({ id, name, tz, climbed, exam, off, cheers, cheered, notes, marked, ...e }) => {
     const { today, minutes } = nowIn(tz);
     const coming = today < next || (today === next && minutes < ASK_FROM); // that night is not over where they live
     const note = notes?.find((n) => (n.day === next ? coming : !e.day)) ?? null;
-    return { id, name, tz, climbed, exam, off, cheers, cheered, entry: e.day ? e : null, note: note && { category: note.category, words: note.words } };
+    const exams = spans(marked ?? []).find((s) => s.to >= day) ?? null; // under way on `day`, or the next one
+    return { id, name, tz, climbed, exam, off, exams, cheers, cheered, entry: e.day ? e : null, note: note && { category: note.category, words: note.words } };
   });
 }
 
@@ -74,11 +77,60 @@ export async function saveEntry(memberId: number, day: string, v: EntryValues, s
      SELECT id, $2, $3, $4, $5, $6, $7, $8, target_sleep, target_wake, sandhya_required FROM members WHERE id = $1
      ON CONFLICT (member_id, day) DO UPDATE SET sleep_min = excluded.sleep_min, wake_min = excluded.wake_min,
        sandhya_min = excluded.sandhya_min, late_category = excluded.late_category, late_text = excluded.late_text, slept_min = excluded.slept_min,
-       sandhya_required = excluded.sandhya_required, updated_at = now()
+       sandhya_required = excluded.sandhya_required, admin_id = NULL, updated_at = now()
      RETURNING ${ENTRY}`,
     [memberId, day, v.sleep_min, v.wake_min, v.sandhya_min, v.late_category, v.late_text, slept]);
   return row!;
 }
+
+export type Goals = { sleep: number; wake: number; sandhya: boolean };
+
+/**
+ * The goals a day is judged by. An entry keeps its own. A day without one takes today's settings if it is today
+ * or yesterday, as when the member fills it; an older day takes those of the closest entry before it, else after it.
+ */
+export async function goalsOn(memberId: number, day: string, today: string): Promise<Goals> {
+  const [g] = await query<Goals>(
+    `SELECT coalesce(e.target_sleep, m.target_sleep) AS sleep, coalesce(e.target_wake, m.target_wake) AS wake,
+       coalesce(e.sandhya_required, m.sandhya_required) AS sandhya
+     FROM members m LEFT JOIN LATERAL (SELECT x.target_sleep, x.target_wake, x.sandhya_required FROM entries x
+       WHERE x.member_id = m.id AND (x.day = $2 OR $2::date < $3::date - 1) ORDER BY (x.day > $2), abs(x.day - $2::date) LIMIT 1) e ON true
+     WHERE m.id = $1`, [memberId, day, today]);
+  return g!;
+}
+
+/** An admin's filling or correcting of a member's day. Saving what is already there changes and marks nothing. */
+export async function saveEntryAsAdmin(adminId: number, memberId: number, day: string, v: EntryValues, goals: Goals, slept: number): Promise<void> {
+  await transaction(async (q) => {
+    await q(
+      `WITH old AS (SELECT to_jsonb(e) AS before FROM entries e WHERE e.member_id = $1 AND e.day = $2),
+       saved AS (
+         INSERT INTO entries AS e (member_id, day, sleep_min, wake_min, sandhya_min, late_category, late_text, slept_min, target_sleep, target_wake, sandhya_required, admin_id)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+         ON CONFLICT (member_id, day) DO UPDATE SET sleep_min = excluded.sleep_min, wake_min = excluded.wake_min, sandhya_min = excluded.sandhya_min,
+           late_category = excluded.late_category, late_text = excluded.late_text, slept_min = excluded.slept_min, admin_id = excluded.admin_id, updated_at = now()
+         WHERE (e.sleep_min, e.wake_min, e.sandhya_min, e.late_category, e.late_text)
+           IS DISTINCT FROM (excluded.sleep_min, excluded.wake_min, excluded.sandhya_min, excluded.late_category, excluded.late_text)
+         RETURNING 1)
+       INSERT INTO entry_edits(member_id, day, admin_id, before) SELECT $1, $2, $12, (SELECT before FROM old) FROM saved`,
+      [memberId, day, v.sleep_min, v.wake_min, v.sandhya_min, v.late_category, v.late_text, slept, goals.sleep, goals.wake, goals.sandhya, adminId]);
+    // Filling a day from before they had joined puts them in the team from that day.
+    await q("UPDATE members SET joined_on = $2 WHERE id = $1 AND joined_on > $2", [memberId, day]);
+  });
+}
+
+export type Teammate = { id: number; name: string; tz: string; joined_on: string };
+
+/** Someone who is in the team now: joined and not deactivated. */
+export async function teammate(id: number): Promise<Teammate | null> {
+  const [m] = await query<Teammate>("SELECT id, name, tz, joined_on::text FROM members WHERE id = $1 AND active AND password_hash IS NOT NULL", [id]);
+  return m ?? null;
+}
+
+/** Everyone's exam days inside the year, whoever has the earliest first. */
+export const teamExams = (from: string, to: string) => query<{ id: number; name: string; days: string[] }>(
+  `SELECT m.id, m.name, json_agg(x.day::text ORDER BY x.day) AS days FROM exam_days x JOIN members m ON m.id = x.member_id
+   WHERE m.active AND m.password_hash IS NOT NULL AND x.day BETWEEN $1 AND $2 GROUP BY m.id ORDER BY min(x.day), m.id`, [from, to]);
 
 /** Returns the member id, "locked", or null. Ten wrong passwords lock the account for 15 minutes. */
 export async function tryLogin(username: string, password: string): Promise<number | "locked" | null> {
@@ -220,6 +272,7 @@ export async function countBefore(day: string): Promise<number> {
 }
 export async function deleteBefore(day: string) {
   await query("DELETE FROM exam_days WHERE day < $1", [day]);
+  await query("DELETE FROM entry_edits WHERE day < $1", [day]);
   await query("DELETE FROM late_notes WHERE day < $1", [day]);
   await query("DELETE FROM entries WHERE day < $1", [day]);
 }

@@ -74,7 +74,7 @@ export default async function MemberPage({ params, searchParams }: { params: Pro
                 <tbody>
                   {[...entries].reverse().map((e) => (
                     <tr key={e.day} className={isFull(e) ? "full" : undefined}>
-                      <th scope="row">{t.day(e.day)}{e.late_category && <small>{t.reasons[e.late_category]}{e.late_text && `, ${e.late_text}`}</small>}</th>
+                      <th scope="row">{t.day(e.day)}{e.by_admin && <small className="by-admin">{t.board.byAdmin}</small>}{e.late_category && <small>{t.reasons[e.late_category]}{e.late_text && `, ${e.late_text}`}</small>}</th>
                       <td>{shortTime(e.sleep_min)}</td><td>{shortTime(e.wake_min)}</td><td><span className="pill" style={{ background: sleepColor(e.slept_min) }}>{t.analysis.clock(e.slept_min)}</span></td>{prays && <td className={due.has(e.day) && !byNine(e) ? "bad" : undefined}>{!e.sandhya_required ? "–" : e.sandhya_min === null ? t.no : shortTime(e.sandhya_min)}</td>}
                       <td>{e.goals_met}/{e.goals_total}</td>
                     </tr>

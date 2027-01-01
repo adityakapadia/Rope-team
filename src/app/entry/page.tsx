@@ -29,6 +29,7 @@ export default async function EntryPage({ searchParams }: { searchParams: Promis
         {days.map((d) => <Link key={d} href={`/entry?day=${d}`} replace aria-current={d === day ? "true" : undefined}>{d === today ? t.today : t.yesterday} <small>{t.entry.morning(d)}{d === missed && t.entry.missing}</small></Link>)}
       </div>
       {exams.includes(day) && <p className="exam-today">{t.exam.notCounted}</p>}
+      {entry?.by_admin && <p className="note">{t.board.byAdmin}</p>}
       <CheckIn key={day} {...common} saved={!!entry} note={note} then="/" />
       {entry && <EntryForm key={`${day} form`} {...common} entry={entry} />}
     </Shell>

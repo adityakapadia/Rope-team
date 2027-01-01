@@ -1,24 +1,26 @@
 "use client";
 import Link from "next/link";
 import { useActionState, useEffect, useState } from "react";
-import { saveEntry, type EntryState } from "@/app/actions";
+import { saveEntry, saveMemberEntry, type EntryState } from "@/app/actions";
 import { useT } from "@/components/Lang";
 import { TimePick } from "@/components/TimePick";
 import { guard } from "@/lib/guard";
 import { LATE_AFTER, REASONS, SLEEP_TIMES, WAKE_TIMES, sandhyaTimes, type Entry, type Reason } from "@/lib/rules";
 import { parseBedtime, parseClock, toClock } from "@/lib/time";
 
-export function EntryForm({ day, today, nowMinutes, renderedAt, entry, sandhyaRequired, goals }: {
-  day: string; today: string; nowMinutes: number; renderedAt: number; entry: Entry; sandhyaRequired: boolean; goals: { sleep: number; wake: number };
+/** `other` is set when an admin fills or corrects someone's day; their clock then decides what "today" and "now" are. */
+export function EntryForm({ day, today, nowMinutes, renderedAt, entry, sandhyaRequired, goals, other }: {
+  day: string; today: string; nowMinutes: number; renderedAt: number; entry: Entry | null; sandhyaRequired: boolean; goals: { sleep: number; wake: number };
+  other?: { id: number; name: string };
 }) {
   const t = useT();
-  const [state, action, busy] = useActionState<EntryState, FormData>(guard(saveEntry, { errors: { form: t.errors.offline } }), null);
-  const [sleep, setSleep] = useState(toClock(entry.sleep_min));
-  const [wake, setWake] = useState(toClock(entry.wake_min));
-  const [done, setDone] = useState(entry.sandhya_min === null ? "no" : "yes");
-  const [sandhya, setSandhya] = useState(entry.sandhya_min !== null ? toClock(entry.sandhya_min) : "");
-  const [reason, setReason] = useState<Reason | "">(entry.late_category ?? "");
-  const [reasonText, setReasonText] = useState(entry.late_text ?? "");
+  const [state, action, busy] = useActionState<EntryState, FormData>(guard(other ? saveMemberEntry : saveEntry, { errors: { form: t.errors.offline } }), null);
+  const [sleep, setSleep] = useState(entry ? toClock(entry.sleep_min) : "");
+  const [wake, setWake] = useState(entry ? toClock(entry.wake_min) : "");
+  const [done, setDone] = useState(!entry ? "" : entry.sandhya_min === null ? "no" : "yes"); // a new day has to say
+  const [sandhya, setSandhya] = useState(entry && entry.sandhya_min !== null ? toClock(entry.sandhya_min) : "");
+  const [reason, setReason] = useState<Reason | "">(entry?.late_category ?? "");
+  const [reasonText, setReasonText] = useState(entry?.late_text ?? "");
   const [closed, setClosed] = useState(0);
 
   const saved = state && "saved" in state ? state.saved : null;
@@ -40,6 +42,16 @@ export function EntryForm({ day, today, nowMinutes, renderedAt, entry, sandhyaRe
     if (state && "errors" in state) document.querySelector("[role=alert]")?.scrollIntoView({ block: "center" });
   }, [state]);
 
+  if (saved && saved.at !== closed && other) {
+    return (
+      <section className="tied" role="status">
+        <h2>{t.entry.done}</h2>
+        <p>{t.fill.saved(other.name, day)}{saved.exam && ` ${t.fill.exam}`}</p>
+        <Link className="btn" href={`/?day=${day}`}>{t.entry.seeBoard}</Link>
+        <button className="link" type="button" onClick={() => setClosed(saved.at)}>{t.entry.edit}</button>
+      </section>
+    );
+  }
   if (saved && saved.at !== closed) {
     return (
       <section className={`tied ${saved.full && !saved.exam ? "full" : ""}`} role="status">
@@ -56,6 +68,7 @@ export function EntryForm({ day, today, nowMinutes, renderedAt, entry, sandhyaRe
 
   return (
     <form action={action} className="entry">
+      {other && <input type="hidden" name="id" value={other.id} />}
       <input type="hidden" name="day" value={day} />
       <input type="hidden" name="today" value={today} />
       <TimePick name="sleep" label={t.entry.sleepQ} goal={t.entry.goal(goals.sleep)} value={sleep} onChange={setSleep} quick={SLEEP_TIMES} error={errors.sleep} />
@@ -76,15 +89,15 @@ export function EntryForm({ day, today, nowMinutes, renderedAt, entry, sandhyaRe
       {sandhyaRequired ? (
         <>
           <input type="hidden" name="sandhyaDone" value={done} />
-          <TimePick name="sandhya" label={t.entry.sandhyaQ} value={sandhya} now={now} quick={past(sandhyaTimes(w ?? entry.wake_min))}
+          <TimePick name="sandhya" label={t.entry.sandhyaQ} value={sandhya} now={now} quick={past(sandhyaTimes(w ?? entry?.wake_min ?? goals.wake))}
             onChange={(v) => { setSandhya(v); setDone(v ? "yes" : ""); }} disabled={done === "no"}
             none={{ label: isToday ? t.entry.notYet : t.entry.notDone, on: done === "no", pick: () => setDone(done === "no" ? (sandhya ? "yes" : "") : "no") }} error={errors.sandhya} />
           {done === "no" && isToday && <small>{t.entry.addLater}</small>}
         </>
       ) : <input type="hidden" name="sandhyaDone" value="no" />}
       {errors.form && <em role="alert">{errors.form}</em>}
-      {errors.day && <em role="alert">{errors.day} <a href="/entry">{t.entry.openToday}</a></em>}
-      <button className="btn wide" disabled={busy}>{busy ? t.entry.saving : t.entry.saveChanges}</button>
+      {errors.day && <em role="alert">{errors.day} {!other && <a href="/entry">{t.entry.openToday}</a>}</em>}
+      <button className="btn wide" disabled={busy}>{busy ? t.entry.saving : entry ? t.entry.saveChanges : t.fill.save}</button>
     </form>
   );
 }

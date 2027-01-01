@@ -34,6 +34,7 @@ export type Entry = {
   goals_met: number;
   goals_total: number;
   slept_min: number;
+  by_admin?: boolean; // filled or changed by an admin, and the team is told
 };
 export type LateNote = { category: Reason; words: string | null };
 export type EntryValues = Pick<Entry, "sleep_min" | "wake_min" | "sandhya_min" | "late_category" | "late_text">;

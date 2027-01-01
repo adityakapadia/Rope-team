@@ -341,3 +341,10 @@ summary { cursor: pointer; padding: 11px 0; color: var(--dawn); width: fit-conte
 /* Exam days: set apart from the climb, neither met nor missed. */
 .exam-tag { margin-left: 8px; padding: 0 8px; border: 1px solid var(--calm); border-radius: 99px; color: var(--calm); white-space: nowrap; }
 .exam-today { margin: 10px 0; padding: 10px 14px; border: 1px solid var(--calm); border-radius: 10px; color: var(--calm); }
+
+/* Said openly: this entry was filled by an admin, and when someone's exams are. */
+.by-admin { display: block; color: var(--calm); font-size: 14px; font-weight: 600; }
+.exam-span { display: block; color: var(--calm); font-size: 15px; padding-right: 104px; }
+.team-exams { list-style: none; padding: 0; }
+.team-exams li { padding: 10px 0; border-bottom: 1px solid color-mix(in srgb, var(--mist) 20%, transparent); }
+.team-exams span { display: block; color: var(--calm); }

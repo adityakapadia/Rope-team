@@ -94,7 +94,7 @@ if (phase === "mark") {
   assert.match(await admin.locator(".rope li.exam").innerText(), /अदिति[\s\S]*Exam/);
   await admin.goto(`${S}/report`); assert.match(await text(admin), /1 exam day is not in these numbers, all members together/);
   const csv = await (await admin.request.get(`${S}/admin/export`)).text();
-  assert.match(csv, /"exam_day"/); assert.match(csv, /"2027-01-10","अदिति".*,"1"(\r\n|$)/); assert.match(csv, /"2027-01-09","अदिति".*,"0"(\r\n|$)/);
+  assert.match(csv, /"exam_day"/); assert.match(csv, /"2027-01-10","अदिति".*,"1","0"(\r\n|$)/); assert.match(csv, /"2027-01-09","अदिति".*,"0"(\r\n|$)/);
 
   // Hindi, on the smallest phone
   const small = await signIn("aditi", "subah-uthna", 320);
