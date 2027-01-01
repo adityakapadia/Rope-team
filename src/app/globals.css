@@ -341,6 +341,3 @@ summary { cursor: pointer; padding: 11px 0; color: var(--dawn); width: fit-conte
 /* Exam days: set apart from the climb, neither met nor missed. */
 .exam-tag { margin-left: 8px; padding: 0 8px; border: 1px solid var(--calm); border-radius: 99px; color: var(--calm); white-space: nowrap; }
 .exam-today { margin: 10px 0; padding: 10px 14px; border: 1px solid var(--calm); border-radius: 10px; color: var(--calm); }
-
-/* Offered, never in the way: one quiet button and a way to put it off. */
-.install .link { display: block; margin: 0 auto; }

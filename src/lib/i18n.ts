@@ -185,7 +185,7 @@ const hi = {
     examDates: "दोनों तारीखें चुनें", examOrder: "आख़िरी दिन पहले दिन से पहले का नहीं हो सकता", examPast: "कल से पहले के दिन नहीं बदले जा सकते", examLate: "तारीख 1 जनवरी 2028 तक की रखें", examClosed: "साल पूरा हो चुका है",
   },
   install: {
-    add: "होम स्क्रीन पर जोड़ें", later: "अभी नहीं",
+    add: "होम स्क्रीन पर जोड़ें",
     android: "Chrome में ऊपर ⋮ menu दबाएँ, फिर \"Add to Home screen\" या \"Install app\" चुनें। WhatsApp के अंदर खुला हो तो पहले Chrome में खोलें।",
     ios: "Safari में Share दबाएँ (नए iPhone में यह ••• के अंदर है), फिर \"Add to Home Screen\", फिर Add। WhatsApp के अंदर खुला हो तो पहले Safari में खोलें। Icon से पहली बार खोलने पर एक बार sign in करना पड़ सकता है।",
   },
@@ -389,7 +389,7 @@ const en: Dict = {
     examDates: "Choose both dates", examOrder: "The last day cannot be before the first", examPast: "Days before yesterday cannot be changed", examLate: "Keep the dates up to 1 January 2028", examClosed: "The year is over",
   },
   install: {
-    add: "Add to Home screen", later: "Not now",
+    add: "Add to Home screen",
     android: "In Chrome, tap the ⋮ menu at the top, then \"Add to Home screen\" or \"Install app\". If this opened inside WhatsApp, open it in Chrome first.",
     ios: "In Safari, tap Share (on newer iPhones it is under •••), then \"Add to Home Screen\", then Add. If this opened inside WhatsApp, open it in Safari first. The first time you open the icon, you may need to sign in once.",
   },

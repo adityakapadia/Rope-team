@@ -136,29 +136,27 @@ if (phase === "join") {
   // The link from last week still opens the app.
   await pages[1].goto(`${S}${new URL(first).pathname}`); await pages[1].waitForURL(`${S}/`);
 
+  // The button lives in Settings only; the team page never carries it.
+  const droid = await phone(kept[6], ANDROID); await droid.goto(`${S}/`); await droid.locator(".rope").waitFor(); await droid.waitForTimeout(500);
+  assert.equal(await install(droid).count(), 0);
   // Android without an offer from the browser yet: the press shows the steps.
-  const droid = await phone(kept[6], ANDROID); await droid.goto(`${S}/`);
-  await install(droid).click(); await droid.getByText(/tap the ⋮ menu/).waitFor();
-  await shot(droid, "install-android.png");
+  await droid.goto(`${S}/profile`); await install(droid).click(); await droid.getByText(/tap the ⋮ menu/).waitFor();
+  await shot(droid, "install-settings.png");
   // With Chrome's offer, one press opens Chrome's own question, once.
   await droid.reload(); await install(droid).waitFor();
   await droid.evaluate(() => { const e = new Event("beforeinstallprompt"); e.prompt = async () => { window.asked = (window.asked || 0) + 1; }; window.dispatchEvent(e); });
   await install(droid).click();
   assert.equal(await droid.evaluate(() => window.asked), 1);
   assert.equal(await droid.getByText(/tap the ⋮ menu/).count(), 0);
-  // "Not now" stays put off on the team page; Settings still has it.
-  await btn(droid, "Not now").click(); await droid.reload(); await droid.locator(".rope").waitFor();
-  assert.equal(await install(droid).count(), 0);
-  await droid.goto(`${S}/profile`); await install(droid).waitFor();
   await droid.evaluate(() => window.dispatchEvent(new Event("appinstalled")));
   await install(droid).waitFor({ state: "detached" });
   // iPhone has no offer to make, only the steps.
-  const apple = await phone(kept[7], IPHONE); await apple.goto(`${S}/`);
+  const apple = await phone(kept[7], IPHONE); await apple.goto(`${S}/profile`);
   await install(apple).click(); await apple.getByText(/tap Share/).waitFor();
   // Opened from the icon, there is nothing to offer.
   const icon = await phone(kept[8], ANDROID);
   await icon.addInitScript(() => { const real = window.matchMedia.bind(window); window.matchMedia = (q) => q.includes("standalone") ? { matches: true, addEventListener() {}, removeEventListener() {} } : real(q); });
-  await icon.goto(`${S}/`); await icon.locator(".rope").waitFor(); await icon.waitForTimeout(500);
+  await icon.goto(`${S}/profile`); await icon.getByRole("button", { name: "Sign out on this phone" }).waitFor(); await icon.waitForTimeout(500);
   assert.equal(await install(icon).count(), 0);
 
   // Signing out is the one thing that ends it, and only on that phone.
