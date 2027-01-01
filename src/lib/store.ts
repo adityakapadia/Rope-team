@@ -116,6 +116,14 @@ export async function readInvite(token: string): Promise<Invited | null> {
   return m ?? null;
 }
 
+/** Whose used or expired link this is, once they have a password. It opens nothing; it only says who should sign in. */
+export async function spentInvite(token: string): Promise<{ id: number; name: string; username: string } | null> {
+  const [m] = await query<{ id: number; name: string; username: string }>(
+    `SELECT m.id, m.name, m.username FROM invites i JOIN members m ON m.id = i.member_id
+     WHERE i.token_hash = $1 AND m.active AND m.password_hash IS NOT NULL`, [hashToken(token)]);
+  return m ?? null;
+}
+
 export async function acceptInvite(token: string, password: string, targets: { sleep: number; wake: number }): Promise<number | null> {
   const hash = await hashPassword(password);
   return transaction(async (q) => {

@@ -43,7 +43,16 @@ await member.goto(link);
 await member.fill("[name=password]", "subah-uthna"); await member.fill("[name=password2]", "subah-uthna");
 await btn(member, "11:15").click(); assert.match(await text(member), /7h 15m/);
 await btn(member, "Join the rope").click(); await member.waitForURL(`${S}/`);
-const again = await phone(); await again.goto(link); assert.match(await text(again), /does not work/);
+// A used link is how many members come back: signed in it opens the app, elsewhere it leads to signing in, never to a second password.
+await member.goto(link); await member.waitForURL(`${S}/`);
+const again = await phone(); await again.goto(link);
+await again.getByText("Your account is already set up").waitFor();
+assert.equal(await again.inputValue("[name=username]"), "aditi");
+assert.equal(await again.locator("[name=password2]").count(), 0, "a used link cannot set a password");
+await again.fill("[name=password]", "subah-uthna"); await btn(again, "Sign in").click(); await again.waitForURL(`${S}/`);
+const stranger = await phone(); await stranger.goto(`${S}/invite/not-a-real-link`);
+assert.match(await text(stranger), /does not work/);
+await stranger.getByRole("link", { name: "Sign in" }).click(); await stranger.waitForURL(`${S}/login`);
 await member.goto(`${S}/admin`); await member.waitForURL(`${S}/`);
 assert.equal((await member.request.get(`${S}/admin/export`)).status(), 403);
 

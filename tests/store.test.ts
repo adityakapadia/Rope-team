@@ -36,6 +36,21 @@ describe.skipIf(!isTest)("store", () => {
     expect(await store.addMember("other", "ram", true)).toBeNull();
   });
 
+  it("knows whose used or expired link it is, only once they have a password", async () => {
+    const id = (await store.addMember("ram", "ram", true))!;
+    const first = await store.createInvite(id);
+    expect(await store.spentInvite(first)).toBeNull(); // not joined yet
+    await store.acceptInvite(first, "password1", { sleep: -60, wake: 400 });
+    expect(await store.spentInvite(first)).toEqual({ id, name: "ram", username: "ram" });
+    const reset = await store.createInvite(id);
+    await query("UPDATE invites SET expires_at = now() - interval '1 day' WHERE used_at IS NULL");
+    expect(await store.readInvite(reset)).toBeNull();
+    expect((await store.spentInvite(reset))?.id).toBe(id);
+    expect(await store.spentInvite("unknown")).toBeNull();
+    await store.setActive(id, false);
+    expect(await store.spentInvite(first)).toBeNull();
+  });
+
   it("applies a Sandhya change from today, not to earlier days", async () => {
     const id = await join("ram");
     for (const day of ["2027-01-04", "2027-01-05"]) await store.saveEntry(id, day, { ...night, sandhya_min: null });
