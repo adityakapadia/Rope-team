@@ -100,6 +100,6 @@ DATABASE_URL=.../rope_test npm test    # database के नाम में "te
 - `tests/every.test.ts` चुने हुए उदाहरण नहीं, हर संभव समय, तारीख और नींद जाँचता है: सोने के हर मिनट के साथ उठने का हर मिनट, साल का हर दिन, हर देश।
 - `npm run crawl` (build के बाद) हर page को 11 नाज़ुक तारीखों पर, 5 तरह के सदस्यों और दोनों भाषाओं में खोलता है।
 
-Browser tests: `tests/e2e.mjs` पूरा सफ़र और `tests/e2e-start.mjs` साल की शुरुआत और `tests/e2e-exam.mjs` परीक्षा के दिन जाँचता है। GitHub पर हर push के साथ सब tests चलवाने हों तो [ci.yml](ci.yml) को `.github/workflows/ci.yml` पर copy करें।
+Browser tests: `tests/e2e.mjs` पूरा सफ़र और `tests/e2e-start.mjs` साल की शुरुआत और `tests/e2e-exam.mjs` परीक्षा के दिन और `tests/e2e-rush.mjs` पूरी टोली का पहला दिन व sign in बना रहना जाँचता है। GitHub पर हर push के साथ सब tests चलवाने हों तो [ci.yml](ci.yml) को `.github/workflows/ci.yml` पर copy करें।
 
 सदस्यों को भेजने का संदेश [member-guide.md](member-guide.md) में है।
