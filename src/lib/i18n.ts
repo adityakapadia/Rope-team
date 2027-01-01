@@ -184,6 +184,11 @@ const hi = {
     confirmFirst: "पहले पुष्टि का निशान लगाएँ",
     examDates: "दोनों तारीखें चुनें", examOrder: "आख़िरी दिन पहले दिन से पहले का नहीं हो सकता", examPast: "कल से पहले के दिन नहीं बदले जा सकते", examLate: "तारीख 1 जनवरी 2028 तक की रखें", examClosed: "साल पूरा हो चुका है",
   },
+  install: {
+    add: "होम स्क्रीन पर जोड़ें", later: "अभी नहीं",
+    android: "Chrome में ऊपर ⋮ menu दबाएँ, फिर \"Add to Home screen\" या \"Install app\" चुनें। WhatsApp के अंदर खुला हो तो पहले Chrome में खोलें।",
+    ios: "Safari में Share दबाएँ (नए iPhone में यह ••• के अंदर है), फिर \"Add to Home Screen\", फिर Add। WhatsApp के अंदर खुला हो तो पहले Safari में खोलें। Icon से पहली बार खोलने पर एक बार sign in करना पड़ सकता है।",
+  },
   gate: {
     username: "यूज़रनेम", password: "पासवर्ड", signIn: "अंदर आएँ", forgot: "पासवर्ड भूल गए? एडमिन से नया लिंक माँगें।",
     newPassword: "नया पासवर्ड", min8: "कम से कम 8 अक्षर", repeat: "पासवर्ड दोबारा",
@@ -220,7 +225,6 @@ const hi = {
     zone: "आप कहाँ रहते हैं", zoneNote: "आपका दिन और समय इसी जगह की घड़ी से चलता है। यात्रा पर जाएँ तो यहाँ बदल लें।", zoneSave: "जगह सहेजें", zoneSaved: "जगह बदल गई।",
     sandhya: (required: boolean) => `${required ? "आपकी दिनचर्या में संध्या है।" : "आपके लिए संध्या नहीं है।"} इसे एडमिन बदल सकते हैं।`,
     installTitle: "फ़ोन पर ऐप की तरह रखें",
-    install: "Android पर Chrome के menu में \"Add to Home screen\", iPhone पर Safari के Share में \"Add to Home Screen\" चुनें। फिर रोज़ एक बार छूकर खुलेगा।",
     signOut: "इस फ़ोन से बाहर निकलें",
   },
   admin: {
@@ -384,6 +388,11 @@ const en: Dict = {
     confirmFirst: "Tick the box to confirm first",
     examDates: "Choose both dates", examOrder: "The last day cannot be before the first", examPast: "Days before yesterday cannot be changed", examLate: "Keep the dates up to 1 January 2028", examClosed: "The year is over",
   },
+  install: {
+    add: "Add to Home screen", later: "Not now",
+    android: "In Chrome, tap the ⋮ menu at the top, then \"Add to Home screen\" or \"Install app\". If this opened inside WhatsApp, open it in Chrome first.",
+    ios: "In Safari, tap Share (on newer iPhones it is under •••), then \"Add to Home Screen\", then Add. If this opened inside WhatsApp, open it in Safari first. The first time you open the icon, you may need to sign in once.",
+  },
   gate: {
     username: "Username", password: "Password", signIn: "Sign in", forgot: "Forgot your password? Ask the admin for a new link.",
     newPassword: "New password", min8: "At least 8 characters", repeat: "Password again",
@@ -420,7 +429,6 @@ const en: Dict = {
     zone: "Where you live", zoneNote: "Your day and times follow the clock of this place. If you travel, change it here.", zoneSave: "Save place", zoneSaved: "Place changed.",
     sandhya: (required) => `${required ? "Sandhya is part of your day." : "You have no Sandhya."} The admin can change this.`,
     installTitle: "Keep it on your phone like an app",
-    install: "On Android, choose \"Add to Home screen\" in the Chrome menu. On iPhone, choose \"Add to Home Screen\" in Safari's Share menu. Then it opens with one tap.",
     signOut: "Sign out on this phone",
   },
   admin: {

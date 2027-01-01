@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import "@fontsource/khand/600.css";
 import "@fontsource/mukta/400.css";
 import "@fontsource/mukta/600.css";
+import { InstallCatcher } from "@/components/Install";
 import { LangProvider } from "@/components/Lang";
 import { dict } from "@/lib/i18n";
 import { getLang } from "@/lib/lang";
@@ -16,5 +17,5 @@ export const viewport: Viewport = { themeColor: "#0b1626", colorScheme: "dark" }
 
 export default async function Layout({ children }: { children: ReactNode }) {
   const lang = await getLang();
-  return <html lang={lang}><body><LangProvider lang={lang}>{children}</LangProvider></body></html>;
+  return <html lang={lang}><body><LangProvider lang={lang}><InstallCatcher />{children}</LangProvider></body></html>;
 }

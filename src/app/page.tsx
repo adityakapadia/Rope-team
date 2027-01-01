@@ -11,6 +11,7 @@ import { Summit } from "@/components/Summit";
 import { requireMember } from "@/lib/auth";
 import { camps } from "@/lib/insights";
 import { getT } from "@/lib/lang";
+import { Install } from "@/components/Install";
 import { mustFill } from "@/lib/morning";
 import { isFull, noteDay } from "@/lib/rules";
 import { SEASON_DAYS, SEASON_START, campEnd, campMonth, dayNumber, editableDays, inSeason, lastShown, latestDay, openFrom, seasonFor } from "@/lib/season";
@@ -86,6 +87,8 @@ export default async function Board({ searchParams }: { searchParams: Promise<{ 
         {open && !mine && <Link className="btn wide" href="/entry">{t.board.fill}</Link>}
         {me.sandhya_required && day === today && mine && mine.sandhya_min === null && <SandhyaNow day={today} />}
         {yesterday?.length === 0 && <p className="missed">{t.board.missed} <Link href={`/entry?day=${before}`}>{t.board.fillMissed}</Link></p>}
+
+        <Install dismissible />
 
         <ol className="rope">
           {rows.map(({ id, name, tz, climbed, exam, cheers, cheered, entry: e, note: late }, i) => {

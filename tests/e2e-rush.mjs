@@ -13,8 +13,8 @@ const S = process.env.BASE, phase = process.argv[2], KEEP = join(tmpdir(), "rope
 const b = await chromium.launch({ executablePath: process.env.CHROME, args: ["--no-sandbox"] });
 const db = new pg.Client({ connectionString: process.env.DATABASE_URL }); await db.connect();
 const count = async (sql) => Number((await db.query(sql)).rows[0].n);
-const phone = async (storageState) => {
-  const page = await (await b.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce", storageState })).newPage();
+const phone = async (storageState, userAgent) => {
+  const page = await (await b.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce", storageState, userAgent })).newPage();
   page.on("pageerror", (e) => { throw e; });
   page.setDefaultTimeout(30_000);
   return page;
@@ -105,6 +105,15 @@ if (phase === "join") {
   const [inIndia, inNewYork] = [pages.slice(0, -1), pages.at(-1)];
   assert.match(await text(inNewYork), /2 January/); // still the evening of the 1st there
 
+  const ANDROID = "Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Mobile Safari/537.36";
+  const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
+  const install = (p) => btn(p, "Add to Home screen");
+  // The offer to put the app on the home screen never stands in front of the morning's questions.
+  const early = await phone(kept[6], ANDROID); await early.goto(`${S}/`);
+  await early.getByRole("heading", { name: "When did you fall asleep" }).waitFor();
+  assert.equal(await install(early).count(), 0);
+  await early.context().close();
+
   // Nineteen people answer the three questions at the same moment.
   await Promise.all(inIndia.map(async (p) => {
     await p.locator(".ask-grid").getByRole("button", { name: /11:30 PM/ }).click();
@@ -126,6 +135,31 @@ if (phase === "join") {
   }
   // The link from last week still opens the app.
   await pages[1].goto(`${S}${new URL(first).pathname}`); await pages[1].waitForURL(`${S}/`);
+
+  // Android without an offer from the browser yet: the press shows the steps.
+  const droid = await phone(kept[6], ANDROID); await droid.goto(`${S}/`);
+  await install(droid).click(); await droid.getByText(/tap the ⋮ menu/).waitFor();
+  await shot(droid, "install-android.png");
+  // With Chrome's offer, one press opens Chrome's own question, once.
+  await droid.reload(); await install(droid).waitFor();
+  await droid.evaluate(() => { const e = new Event("beforeinstallprompt"); e.prompt = async () => { window.asked = (window.asked || 0) + 1; }; window.dispatchEvent(e); });
+  await install(droid).click();
+  assert.equal(await droid.evaluate(() => window.asked), 1);
+  assert.equal(await droid.getByText(/tap the ⋮ menu/).count(), 0);
+  // "Not now" stays put off on the team page; Settings still has it.
+  await btn(droid, "Not now").click(); await droid.reload(); await droid.locator(".rope").waitFor();
+  assert.equal(await install(droid).count(), 0);
+  await droid.goto(`${S}/profile`); await install(droid).waitFor();
+  await droid.evaluate(() => window.dispatchEvent(new Event("appinstalled")));
+  await install(droid).waitFor({ state: "detached" });
+  // iPhone has no offer to make, only the steps.
+  const apple = await phone(kept[7], IPHONE); await apple.goto(`${S}/`);
+  await install(apple).click(); await apple.getByText(/tap Share/).waitFor();
+  // Opened from the icon, there is nothing to offer.
+  const icon = await phone(kept[8], ANDROID);
+  await icon.addInitScript(() => { const real = window.matchMedia.bind(window); window.matchMedia = (q) => q.includes("standalone") ? { matches: true, addEventListener() {}, removeEventListener() {} } : real(q); });
+  await icon.goto(`${S}/`); await icon.locator(".rope").waitFor(); await icon.waitForTimeout(500);
+  assert.equal(await install(icon).count(), 0);
 
   // Signing out is the one thing that ends it, and only on that phone.
   await pages[2].goto(`${S}/profile`); await btn(pages[2], "Sign out on this phone").click(); await pages[2].waitForURL(`${S}/login`);

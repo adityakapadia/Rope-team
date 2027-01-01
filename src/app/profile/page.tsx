@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { logout, saveTargets, saveZone } from "@/app/actions";
 import { ActionForm } from "@/components/ActionForm";
+import { Install } from "@/components/Install";
 import { Shell } from "@/components/Shell";
 import { MyZone, TargetFields } from "@/components/fields";
 import { LangSwitch } from "@/components/Lang";
@@ -24,8 +25,7 @@ export default async function Profile() {
       <p className="note">{t.ask.clock(t.zones[me.tz]!, now.minutes)} {t.weekday(now.today)}, {t.day(now.today)}</p>
       <h2 className="sub">{t.language}</h2>
       <LangSwitch />
-      <h2 className="sub">{t.profile.installTitle}</h2>
-      <p className="note">{t.profile.install}</p>
+      <Install title={t.profile.installTitle} />
       <form action={logout}><button className="link">{t.profile.signOut}</button></form>
     </Shell>
   );
