@@ -8,7 +8,7 @@ import { examWindow, spans } from "@/lib/exam";
 import { getT } from "@/lib/lang";
 import { mustFill } from "@/lib/morning";
 import { SEASON_DAYS, seasonFor } from "@/lib/season";
-import { examDays } from "@/lib/store";
+import { examDays, teamExams } from "@/lib/store";
 import { nowIn } from "@/lib/time";
 
 /** Open even before the morning's questions, because an exam day is the reason not to answer them. */
@@ -16,8 +16,8 @@ export default async function Exam() {
   const me = await requireMember();
   const t = await getT();
   const { today } = nowIn(me.tz);
-  const [days, asking] = await Promise.all([examDays(me.id), mustFill(me)]);
   const season = seasonFor(today), open = examWindow(today);
+  const [days, asking, team] = await Promise.all([examDays(me.id), mustFill(me), teamExams(season.from, season.to)]);
   const off = days.filter((d) => d >= season.from && d <= season.to).length;
   return (
     <Shell me={me} bare={asking}>
@@ -42,6 +42,17 @@ export default async function Exam() {
           </ActionForm>
         ) : <div key={s.from} className="card">{label}</div>;
       })}
+      {/* The team comes after the morning's own entry, here as everywhere. */}
+      {!asking && (
+        <>
+          <h2 className="sub">{t.exam.team}</h2>
+          {!team.length ? <p className="note">{t.exam.teamNone}</p> : (
+            <ul className="team-exams">
+              {team.map((m) => <li key={m.id}><strong>{m.name}</strong>{spans(m.days).map((s) => <span key={s.from}>{t.exam.dates(s.from, s.to)}</span>)}</li>)}
+            </ul>
+          )}
+        </>
+      )}
       <Link className="btn quiet wide" href="/">{t.page.back}</Link>
     </Shell>
   );

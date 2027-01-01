@@ -37,7 +37,7 @@ Climbers on one rope move together. **Rope Team** is a private web app for 15 to
 | Sleep | 7 hours is the team's ideal and 6 to 8 is fine. The colour is green at 7, turns yellow and red when shorter, blue and violet when longer |
 | Late nights | Asleep after midnight needs a reason. "Private" is a reason too, and then no words are stored |
 | Sandhya | Red in the analysis when it was not done by 9:00 AM |
-| Editing | Only today and yesterday can be filled in or changed |
+| Editing | Members fill in or change only today and yesterday. An admin can do it for any member and any day of the year so far; the team sees "Filled by admin" and the earlier values are kept in the database |
 | Monthly camp | Reached when the team meets 95% of its goals and every member at least 60% |
 | Exam days | A member sets them aside on the "Exam days" page. Filling is optional then, and for that member the days do not exist in any count, chart, run of days or camp. They can be added or taken back from yesterday onwards |
 | Time zones | Every member's day follows the clock where they live, daylight saving included |

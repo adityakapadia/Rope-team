@@ -24,7 +24,7 @@ async function join(name: string, required = true) {
 describe.skipIf(!isTest)("store", () => {
   const clock = (utc: string) => { process.env.APP_NOW = utc; };
   afterEach(() => { delete process.env.APP_NOW; });
-  beforeEach(async () => { await query("TRUNCATE members, member_away, sessions, invites, entries, cheers, late_notes, exam_days RESTART IDENTITY"); clock("2027-01-05T03:00:00Z"); });
+  beforeEach(async () => { await query("TRUNCATE members, member_away, sessions, invites, entries, cheers, late_notes, exam_days, entry_edits RESTART IDENTITY"); clock("2027-01-05T03:00:00Z"); });
 
   it("uses an invite once, and a newer one cancels it", async () => {
     const id = (await store.addMember("ram", "ram", true))!;
@@ -79,6 +79,57 @@ describe.skipIf(!isTest)("store", () => {
     expect(await store.addSandhya(b, "2027-01-05", 300)).toBe(false);
     expect(await store.addSandhya(b, "2027-01-05", 380)).toBe(true);
     expect(await store.addSandhya(b, "2027-01-05", 390)).toBe(false);
+  });
+
+  it("judges an admin's entry by the goals of that day", async () => {
+    const id = await join("a"), today = "2027-01-10";
+    clock("2027-01-10T03:00:00Z");
+    expect(await store.goalsOn(id, "2027-01-03", today)).toEqual({ sleep: -90, wake: 390, sandhya: true }); // nothing to go by
+    await store.saveEntry(id, "2027-01-04", night);
+    await store.setTargets(id, { sleep: 0, wake: 420 });
+    await store.setSandhya(id, false);
+    await store.saveEntry(id, "2027-01-08", night);
+    const old = { sleep: -90, wake: 390, sandhya: true }, now = { sleep: 0, wake: 420, sandhya: false };
+    expect(await store.goalsOn(id, "2027-01-06", today)).toEqual(old);  // an older day: the closest entry before it
+    expect(await store.goalsOn(id, "2027-01-03", today)).toEqual(old);  // or else after it
+    expect(await store.goalsOn(id, "2027-01-04", today)).toEqual(old);  // its own
+    expect(await store.goalsOn(id, "2027-01-09", today)).toEqual(now);  // yesterday, as the member would fill it
+    expect(await store.goalsOn(id, "2027-01-10", today)).toEqual(now);
+  });
+
+  it("marks what an admin filled or changed, keeps what was there, and counts it", async () => {
+    const boss = await join("boss"), id = await join("a");
+    clock("2027-01-10T03:00:00Z");
+    await query("UPDATE members SET joined_on = '2027-01-09' WHERE id = $1", [id]);
+    const goals = { sleep: -90, wake: 390, sandhya: true };
+    const row = async () => (await store.entriesOf(id, "2027-01-05", "2027-01-05"))[0]!;
+    const edits = () => query<{ before: { sleep_min: number } | null }>("SELECT before FROM entry_edits ORDER BY at");
+    await store.saveEntryAsAdmin(boss, id, "2027-01-05", night, goals, 480);
+    expect(await row()).toMatchObject({ by_admin: true, goals_met: 3, target_sleep: -90 });
+    expect((await edits()).map((e) => e.before)).toEqual([null]);
+    expect((await query("SELECT joined_on::text FROM members WHERE id = $1", [id]))).toEqual([{ joined_on: "2027-01-05" }]);
+    expect((await store.board("2027-01-05", season, boss)).find((r) => r.id === id)).toMatchObject({ climbed: 1, entry: { by_admin: true } });
+    // The member's own save takes the mark away; an admin saving the same thing again changes nothing.
+    await store.saveEntry(id, "2027-01-05", night);
+    expect((await row()).by_admin).toBe(false);
+    await store.saveEntryAsAdmin(boss, id, "2027-01-05", night, goals, 480);
+    expect((await row()).by_admin).toBe(false);
+    expect(await edits()).toHaveLength(1);
+    // A change is marked, the goals of the day stay, and the old values can be read back.
+    await store.saveEntryAsAdmin(boss, id, "2027-01-05", { ...night, sleep_min: -30 }, { sleep: 60, wake: 600, sandhya: false }, 420);
+    expect(await row()).toMatchObject({ by_admin: true, target_sleep: -90, sandhya_required: true, goals_met: 2 });
+    expect((await edits())[1]!.before).toMatchObject({ sleep_min: night.sleep_min });
+  });
+
+  it("lists everyone's exam days and the stretch each is in or coming to", async () => {
+    const a = await join("a"), b = await join("b"), c = await join("c");
+    await store.addExam(a, "2027-01-20", "2027-01-22");
+    await store.addExam(b, "2027-01-03", "2027-01-06");
+    await store.addExam(b, "2027-02-01", "2027-02-01");
+    expect((await store.teamExams(season.from, season.to)).map((m) => [m.id, m.days.length])).toEqual([[b, 5], [a, 3]]);
+    const next = async (day: string) => Object.fromEntries((await store.board(day, season, a)).map((r) => [r.id, r.exams && [r.exams.from, r.exams.to]]));
+    expect(await next("2027-01-05")).toEqual({ [a]: ["2027-01-20", "2027-01-22"], [b]: ["2027-01-03", "2027-01-06"], [c]: null });
+    expect((await next("2027-01-07"))[b]).toEqual(["2027-02-01", "2027-02-01"]);
   });
 
   it("shows nothing from before 2 January, and can remove it for good", async () => {
@@ -184,14 +235,14 @@ describe.skipIf(!isTest)("store", () => {
     await store.saveNote(a, "2027-01-06", { category: "work", words: "रिलीज़" });
     await query("INSERT INTO member_away VALUES ($1, '2027-01-02', NULL)", [b]);
     await store.addExam(a, "2027-01-10", "2027-01-12");
-    const all = async () => Object.fromEntries(await Promise.all(["members", "member_away", "entries", "late_notes", "cheers", "exam_days"].map(async (t) => [t, (await query<{ r: unknown }>(`SELECT to_jsonb(x) AS r FROM ${t} x ORDER BY to_jsonb(x)::text`)).map((x) => x.r)])));
+    const all = async () => Object.fromEntries(await Promise.all(["members", "member_away", "entries", "late_notes", "cheers", "exam_days", "entry_edits"].map(async (t) => [t, (await query<{ r: unknown }>(`SELECT to_jsonb(x) AS r FROM ${t} x ORDER BY to_jsonb(x)::text`)).map((x) => x.r)])));
     const before = await all(), file = `${tmpdir()}/backup-rope-${process.pid}.json`;
     const run = (what: string) => execFileSync("node", ["scripts/backup.mjs", what, file], { env: { ...process.env, DATABASE_URL_UNPOOLED: "" }, stdio: "pipe" }).toString();
     try {
       expect(run("backup")).toContain("entries 2");
       expect(() => run("restore")).toThrow(/खाली नहीं/);
       expect(await all()).toEqual(before);
-      await query("TRUNCATE members, member_away, sessions, invites, entries, cheers, late_notes, exam_days RESTART IDENTITY");
+      await query("TRUNCATE members, member_away, sessions, invites, entries, cheers, late_notes, exam_days, entry_edits RESTART IDENTITY");
       run("restore");
       expect(await all()).toEqual(before);
       expect(await store.tryLogin("user-a", "password1")).toBe(a);
@@ -266,7 +317,7 @@ describe.skipIf(!isTest)("store", () => {
     const int = (from: number, to: number) => from + Math.floor(rnd() * (to - from + 1));
     const dates = Array.from({ length: 70 }, (_, i) => addDays(season.from, i)), last = dates[dates.length - 1]!;
     for (let round = 0; round < 25; round++) {
-      await query("TRUNCATE members, member_away, sessions, invites, entries, cheers, late_notes, exam_days RESTART IDENTITY");
+      await query("TRUNCATE members, member_away, sessions, invites, entries, cheers, late_notes, exam_days, entry_edits RESTART IDENTITY");
       clock(`${addDays(last, int(-3, 2))}T${String(int(0, 23)).padStart(2, "0")}:30:00Z`);
       const ids: number[] = [];
       for (let m = 0; m < 4; m++) {

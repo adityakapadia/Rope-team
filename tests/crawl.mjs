@@ -27,7 +27,7 @@ const DATES = [
   ["2028-02-10T03:00:00Z", "2028-01-01"], // long after
 ];
 const PEOPLE = [1, 2, 5, 6, 9]; // admin who has not filled today, member, optional Sandhya, New York, member
-const PAGES = ["/", "/entry", "/entry?day=bad", "/exam", "/year", "/profile", "/admin", "/admin/export", "/login", "/setup", "/invite/none", "/member/999", "/member/abc", "/member/99999999999",
+const PAGES = ["/", "/entry", "/entry?day=bad", "/exam", "/year", "/profile", "/admin", "/admin/entry", "/admin/entry?member=2", "/admin/entry?member=6&day=2027-01-05", "/admin/entry?member=999&day=bad", "/admin/export", "/login", "/setup", "/invite/none", "/member/999", "/member/abc", "/member/99999999999",
   ...["/report", "/member/2", "/member/6"].flatMap((p) => ["", "?p=week", "?p=month", "?p=year", "?p=week&back=1", "?p=month&back=1", "?p=month&back=11", "?p=month&back=99", "?p=year&back=1", "?p=junk&back=-1"].map((q) => p + q))];
 const BAD = /NaN|undefined|Infinity|\[object|Something went wrong|कुछ गड़बड़|Invalid Date|\$\{/;
 const run = promisify(execFile), found = [];

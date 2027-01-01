@@ -88,13 +88,14 @@ export default async function Board({ searchParams }: { searchParams: Promise<{ 
         {yesterday?.length === 0 && <p className="missed">{t.board.missed} <Link href={`/entry?day=${before}`}>{t.board.fillMissed}</Link></p>}
 
         <ol className="rope">
-          {rows.map(({ id, name, tz, climbed, exam, cheers, cheered, entry: e, note: late }, i) => {
+          {rows.map(({ id, name, tz, climbed, exam, exams: coming, cheers, cheered, entry: e, note: late }, i) => {
             const there = nowIn(tz);
             return (
               <li key={id} style={{ animationDelay: `${Math.min(i, 12) * 45}ms` }} className={[id === me.id && "me", late && "told", exam && "exam"].filter(Boolean).join(" ") || undefined}>
                 <Knot met={e && !exam ? e.goals_met : null} total={e ? e.goals_total : 3} label={[...new Intl.Segmenter("hi").segment(name)][0]?.segment ?? ""} />
                 <div className="climber"><Link href={`/member/${id}`}>
                   <span className="who"><strong>{name}</strong> <small>{t.board.fullDays(climbed)}</small>{tz !== me.tz && <small className="place">{t.zones[tz]}</small>}{exam && <small className="exam-tag">{t.exam.tag}</small>}</span>
+                  {coming && <span className="exam-span">{t.exam.dates(coming.from, coming.to)}</span>}
                   {late && <span className="heads-up">{t.note.late}: {t.note.line(late)}</span>}
                   {e ? (
                     <>
@@ -104,6 +105,7 @@ export default async function Board({ searchParams }: { searchParams: Promise<{ 
                         {e.sandhya_required && <span className={exam ? undefined : e.sandhya_min !== null ? "met" : "miss"}><i>{t.board.sandhya}</i>{e.sandhya_min !== null ? t.time(e.sandhya_min) : t.no}</span>}
                         <span><i>{t.board.sleep}</i>{t.duration(e.slept_min)}</span>
                       </span>
+                      {e.by_admin && <span className="by-admin">{t.board.byAdmin}</span>}
                       {e.late_category && <span className="reason">{t.board.lateReason}: {t.reasons[e.late_category]}{e.late_text && `, ${e.late_text}`}</span>}
                     </>
                   ) : <span className="waiting">{season.waiting ? t.board.soon(SEASON_START) : exam ? t.exam.rest : there.today < day ? t.board.there(there.today, there.minutes) : there.today === day ? t.board.notYet : t.board.notFilled}</span>}
