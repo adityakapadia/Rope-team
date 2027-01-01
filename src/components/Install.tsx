@@ -17,13 +17,11 @@ if (typeof window !== "undefined") {
 /** Rendered on every page only so that this file is loaded there. */
 export const InstallCatcher = () => null;
 
-const LATER = "rope_install_later";
-
 /**
  * Puts the app on the home screen. Where the browser lets a site ask (Chrome), one press does it;
  * elsewhere the press shows the two steps. Nothing is shown once the app is opened from its icon.
  */
-export function Install({ title, dismissible }: { title?: string; dismissible?: boolean }) {
+export function Install({ title }: { title: string }) {
   const t = useT().install;
   const ready = useSyncExternalStore(watch, () => offer, () => null);
   const done = useSyncExternalStore(watch, () => installed, () => false);
@@ -31,10 +29,9 @@ export function Install({ title, dismissible }: { title?: string; dismissible?: 
   const [steps, setSteps] = useState(false);
   useEffect(() => {
     if (matchMedia("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone) return;
-    try { if (dismissible && localStorage.getItem(LATER)) return; } catch { /* storage switched off: keep offering */ }
     const ua = navigator.userAgent;
     setDevice(/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? "ios" : /Android/.test(ua) ? "android" : "other");
-  }, [dismissible]);
+  }, []);
   if (!device || done || (device === "other" && !ready)) return null;
   const add = () => {
     if (!offer) return setSteps((s) => !s);
@@ -43,16 +40,11 @@ export function Install({ title, dismissible }: { title?: string; dismissible?: 
     o.prompt().catch(() => setSteps(true));
     tell();
   };
-  const later = () => {
-    try { localStorage.setItem(LATER, "1"); } catch { /* it comes back next time */ }
-    setDevice(null);
-  };
   return (
-    <div className="install">
-      {title && <h2 className="sub">{title}</h2>}
+    <>
+      <h2 className="sub">{title}</h2>
       <button type="button" className="btn quiet wide" onClick={add}>{t.add}</button>
       {steps && !ready && <p className="note" role="status">{device === "ios" ? t.ios : t.android}</p>}
-      {dismissible && <button type="button" className="link" onClick={later}>{t.later}</button>}
-    </div>
+    </>
   );
 }
