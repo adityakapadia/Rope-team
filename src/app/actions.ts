@@ -29,8 +29,11 @@ function passwordProblem(f: FormData, t: Dict["errors"]): string | null {
   return null;
 }
 
+const nameProblem = (name: string, t: Dict["errors"]) => (!name || name.length > 60 ? t.name : null);
+
 function identityProblem(name: string, username: string, t: Dict["errors"]): string | null {
-  if (!name || name.length > 60) return t.name;
+  const problem = nameProblem(name, t);
+  if (problem) return problem;
   if (!/^[a-z0-9._-]{3,30}$/.test(username)) return t.username;
   return null;
 }
@@ -213,6 +216,17 @@ export async function addMember(_: LinkState, f: FormData): Promise<LinkState> {
   if (!id) return { error: t.usernameTaken };
   revalidatePath("/admin");
   return { link: await inviteLink(id), name };
+}
+
+/** Changes the name the team sees, for one typed wrong. */
+export async function renameMember(_: FormState, f: FormData): Promise<FormState> {
+  await requireAdmin();
+  const t = await getT();
+  const name = text(f, "name"), problem = nameProblem(name, t.errors);
+  if (problem) return { error: problem };
+  await store.rename(memberId(f), name);
+  revalidatePath("/", "layout");
+  return { done: t.admin.renamed(name) };
 }
 
 /** All per-member admin buttons; the pressed button's value says which one. */

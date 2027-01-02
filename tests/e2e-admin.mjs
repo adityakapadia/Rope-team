@@ -40,6 +40,20 @@ const nisha = await add("Nisha", "nisha"), ravi = await add("Ravi", "ravi", "Ame
 const idOf = async (u) => (await one("SELECT id FROM members WHERE username = $1", [u])).id;
 const [n, r] = [await idOf("nisha"), await idOf("ravi")];
 
+// A name typed wrong is put right by the admin; the username and the sign-in stay.
+await admin.goto(`${S}/admin`);
+const row = admin.locator("ul.people > li").filter({ hasText: "nisha" }), box = row.locator("input[name=name]:not([type=hidden])");
+await row.getByText("Change", { exact: true }).click();
+assert.equal(await row.getByRole("button", { name: "Change name" }).isDisabled(), true);
+await box.fill("   "); await row.getByRole("button", { name: "Change name" }).click(); await row.getByRole("alert").getByText("Enter a name").waitFor();
+const links = async () => (await one("SELECT count(*)::int AS c FROM invites WHERE used_at IS NULL")).c, before = await links();
+await box.fill(" Nisha Shah "); await box.press("Enter"); await row.getByText("The name is now Nisha Shah.").waitFor();
+await row.locator("strong").getByText("Nisha Shah", { exact: true }).waitFor(); await shot(admin, "admin-rename.png");
+assert.equal(await links(), before); // Enter pressed no other button
+assert.deepEqual(await one("SELECT name, username, sandhya_required FROM members WHERE id = $1", [n]), { name: "Nisha Shah", username: "nisha", sandhya_required: true });
+await nisha.reload(); assert.match(await text(nisha), /Nisha Shah/); // still signed in
+await box.fill("Nisha"); await row.getByRole("button", { name: "Change name" }).click(); await row.getByText("The name is now Nisha.").waitFor();
+
 // From the members list to a day five days back, which nobody but an admin can fill.
 await admin.goto(`${S}/admin`);
 await admin.locator("ul.people > li").filter({ hasText: "nisha" }).getByRole("link", { name: "Fill or change entries" }).click();
@@ -94,6 +108,11 @@ await admin.goto(`${S}/admin/entry?member=${n}&day=2027-01-06`);
 await pick(admin, SLEPT, "23:00"); await pick(admin, WOKE, "06:00"); await admin.getByRole("group", { name: SANDHYA }).getByRole("button", { name: "Not done" }).click();
 await db.query("UPDATE members SET role = 'member' WHERE username = 'admin'");
 await btn(admin, "Save the entry").click(); await admin.waitForURL(`${S}/`);
+await db.query("UPDATE members SET role = 'admin' WHERE username = 'admin'");
+await admin.goto(`${S}/admin`); await row.getByText("Change", { exact: true }).click(); await box.fill("Hacked");
+await db.query("UPDATE members SET role = 'member' WHERE username = 'admin'");
+await row.getByRole("button", { name: "Change name" }).click(); await admin.waitForURL(`${S}/`);
+assert.equal((await one("SELECT name FROM members WHERE id = $1", [n])).name, "Nisha");
 assert.equal((await one("SELECT count(*)::int AS c FROM entries WHERE member_id = $1 AND day = '2027-01-06'", [n])).c, 0);
 await db.query("UPDATE members SET role = 'admin' WHERE username = 'admin'");
 

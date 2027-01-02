@@ -1,7 +1,7 @@
 "use client";
 import { startTransition, useActionState, useState } from "react";
 import Link from "next/link";
-import { addMember, memberAction, type LinkState } from "@/app/actions";
+import { addMember, memberAction, renameMember, type FormState, type LinkState } from "@/app/actions";
 import { useT } from "@/components/Lang";
 import { guard } from "@/lib/guard";
 import { Field, ZoneSelect } from "@/components/fields";
@@ -62,6 +62,9 @@ export function MemberRow({ m }: { m: AdminRow }) {
   const t = useT();
   const [state, action, busy] = useActionState<LinkState, FormData>(guard(memberAction, { error: t.errors.offline }), null);
   const [zone, setZone] = useState(m.tz);
+  const [name, setName] = useState(m.name);
+  const [renamed, rename, renaming] = useActionState<FormState, FormData>(guard(renameMember, { error: t.errors.offline }), null);
+  const renameForm = `rename-${m.id}`;
   const act = (what: string, label: string) => <button name="do" value={what} disabled={busy} className="btn quiet">{label}</button>;
   return (
     <li className={m.active ? undefined : "off"}>
@@ -93,9 +96,19 @@ export function MemberRow({ m }: { m: AdminRow }) {
             {m.role === "admin" ? act("admin-off", t.admin.dropAdmin) : act("admin-on", t.admin.makeAdmin)}
             {m.active ? act("deactivate", t.admin.deactivate) : act("activate", t.admin.activate)}
           </div>
+          <div className="two zone">
+            <input form={renameForm} name="name" aria-label={t.admin.nameOf(m.name)} value={name} onChange={(e) => setName(e.target.value)} maxLength={60} autoComplete="off" required />
+            <button form={renameForm} className="btn quiet" disabled={renaming || name.trim() === m.name}>{t.admin.rename}</button>
+          </div>
+          {renamed?.error && <em role="alert">{renamed.error}</em>}
+          {renamed?.done && <p className="note" role="status">{renamed.done}</p>}
           <div className="two zone"><ZoneSelect value={zone} onChange={setZone} />{act("zone", t.admin.setZone)}</div>
         </details>
         <Result state={state} />
+      </form>
+      {/* A form of its own, so that Enter in the name box renames and never presses the first button above. */}
+      <form id={renameForm} action={rename} onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); startTransition(() => rename(f)); }}>
+        <input type="hidden" name="id" value={m.id} />
       </form>
     </li>
   );
