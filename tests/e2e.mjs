@@ -78,6 +78,11 @@ await admin.goto(`${S}/`); await admin.locator(".ask-grid button").first().dblcl
 // a lost connection offers to try again, but never with an answer that was changed since
 await time(admin, "6:15 AM"); await admin.context().setOffline(true); await btn(admin, "Not yet").click(); await btn(admin, "Try again").waitFor();
 await btn(admin, "Woke 6:15, change").click(); await time(admin, "6:00 AM"); await asks(admin, "When was Sandhya?"); assert.equal(await btn(admin, "Try again").count(), 0); await admin.context().setOffline(false);
+// a page left open across an update is reloaded on its next press, instead of failing for ever
+const gone = async (route) => route.request().method() === "POST" ? route.fulfill({ status: 404, headers: { "x-nextjs-action-not-found": "1", "content-type": "text/plain" }, body: "Server action not found." }) : route.fallback();
+await admin.route("**/*", gone);
+const reloaded = admin.waitForEvent("load"); await btn(admin, "Not yet").click(); await reloaded; await admin.unroute("**/*", gone);
+await asks(admin, "When did you fall asleep");
 
 // sees the member, cheers
 await admin.goto(`${S}/`);
