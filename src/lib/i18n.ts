@@ -239,7 +239,7 @@ const hi = {
     signOut: "इस फ़ोन से बाहर निकलें",
   },
   admin: {
-    newMember: "नया सदस्य", zone: "कहाँ रहते हैं", setZone: "जगह बदलें", usernameHint: "छोटे अंग्रेज़ी अक्षर, जैसे ramesh", required: "संध्या", optional: "बिना संध्या", add: "जोड़ें और लिंक बनाएँ",
+    newMember: "नया सदस्य", zone: "कहाँ रहते हैं", setZone: "जगह बदलें", rename: "नाम बदलें", nameOf: (name: string) => `${name} का नाम`, renamed: (name: string) => `नाम अब ${name} है।`, usernameHint: "छोटे अंग्रेज़ी अक्षर, जैसे ramesh", required: "संध्या", optional: "बिना संध्या", add: "जोड़ें और लिंक बनाएँ",
     members: (n: number) => `सदस्य (${n})`, data: "डेटा", csv: "सारा डेटा CSV में लें", backup: "महीने में एक बार यह फ़ाइल सँभाल कर रखें। यही आपका बैकअप है।",
     trialNote: (first: string) => `${hiDay(first)} 2027 से पहले की एंट्री app में किसी को नहीं दिखतीं और किसी गिनती में नहीं आतीं। चाहें तो पहले CSV उतार लें, फिर हमेशा के लिए मिटा दें।`,
     deleteTrial: (n: number) => `पुरानी ${n} एंट्री हमेशा के लिए मिटाएँ`, deleteSure: "ये एंट्री अब किसी को नहीं दिखतीं। मिटाने के बाद वापस नहीं आएँगी।", trialDeleted: "पुरानी एंट्री मिट गईं।",
@@ -454,7 +454,7 @@ const en: Dict = {
     signOut: "Sign out on this phone",
   },
   admin: {
-    newMember: "New member", zone: "Where they live", setZone: "Change place", usernameHint: "Small letters, like ramesh", required: "Sandhya", optional: "No Sandhya", add: "Add and create link",
+    newMember: "New member", zone: "Where they live", setZone: "Change place", rename: "Change name", nameOf: (name: string) => `Name of ${name}`, renamed: (name: string) => `The name is now ${name}.`, usernameHint: "Small letters, like ramesh", required: "Sandhya", optional: "No Sandhya", add: "Add and create link",
     members: (n) => `Members (${n})`, data: "Data", csv: "Download all data as CSV", backup: "Save this file once a month. It is your backup.",
     trialNote: (first) => `Entries from before ${enDay(first)} 2027 are not shown to anyone in the app and are not counted. Download the CSV first if you want a copy, then delete them for good.`,
     deleteTrial: (n) => `Delete ${plural(n, "old entry", "old entries")} for good`, deleteSure: "Nobody can see these entries any more. Once deleted, they cannot come back.", trialDeleted: "The old entries are deleted.",

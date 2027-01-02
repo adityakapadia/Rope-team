@@ -36,6 +36,15 @@ describe.skipIf(!isTest)("store", () => {
     expect(await store.addMember("other", "ram", true)).toBeNull();
   });
 
+  it("renames one member and leaves the sign-in name and entries alone", async () => {
+    const id = (await store.addMember("rma", "ram", true))!, other = (await store.addMember("sita", "sita", true))!;
+    await store.acceptInvite(await store.createInvite(id), "password1", { sleep: -60, wake: 400 });
+    await store.rename(id, "राम O'Neil");
+    const names = (await store.allMembers()).map((m) => [m.id, m.name, m.username]);
+    expect(names.sort()).toEqual([[id, "राम O'Neil", "ram"], [other, "sita", "sita"]]);
+    expect(await store.tryLogin("ram", "password1")).toBe(id);
+  });
+
   it("knows whose used or expired link it is, only once they have a password", async () => {
     const id = (await store.addMember("ram", "ram", true))!;
     const first = await store.createInvite(id);

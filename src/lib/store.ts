@@ -229,6 +229,9 @@ export const setSandhya = (id: number, required: boolean) => transaction(async (
     WHERE m.id = e.member_id AND m.id = $1 AND e.day = ${TODAY("$2")}`, [id, moment()]);
 });
 
+/** The name everyone sees. The username they sign in with stays. */
+export const rename = (id: number, name: string) => query("UPDATE members SET name = $2 WHERE id = $1", [id, name]);
+
 export const setZone = (id: number, tz: string) => query("UPDATE members SET tz = $2 WHERE id = $1", [id, tz]);
 
 /** Today's date for the member furthest behind and the one furthest ahead. */
