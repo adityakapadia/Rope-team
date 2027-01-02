@@ -51,7 +51,7 @@ if (phase === "before") {
   await p.goto(`${S}/entry`); await p.locator("[name=wake]").waitFor(); assert.equal(await p.getByRole("link", { name: /Yesterday/ }).count(), 0, "1 January cannot be written");
   await p.goto(`${S}/admin`); assert.match(await text(p), /Entries from before 2 January 2027 are not shown/);
   await p.locator("[name=sure]").check(); await p.getByRole("button", { name: "Delete 5 old entries for good" }).click();
-  await p.getByRole("button", { name: /old entries for good/ }).waitFor({ state: "detached" });
+  await p.locator("[name=sure]").waitFor({ state: "detached" }); // the button changes its words while it works, so its going proves nothing
   const csv = await (await p.request.get(`${S}/admin/export`)).text(); assert.match(csv, /"2027-01-02"/); assert.doesNotMatch(csv, /"2026-|"2027-01-01"/);
 }
 await b.close();
